@@ -3,245 +3,3799 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hotel Room Reservation System</title>
+    <title>Hotel Property Management System</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
-        @import "style.css";
-    </style>
+/* ===== GLASSMORPHISM THEME (LIGHT & DARK SUPPORT) ===== */
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
 
+:root {
+    /* ===== LIGHT MODE (DEFAULT) ===== */
+    /* Fresh Day Gradient */
+    --bg-gradient: linear-gradient(120deg, #e0c3fc 0%, #8ec5fc 100%);
+    
+    /* Light Glass Panels */
+    --glass-bg: rgba(255, 255, 255, 0.65);
+    --glass-border: rgba(255, 255, 255, 0.6);
+    --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+    --blur-strength: 16px;
+    
+    /* Light Typography */
+    --text-main: #1e293b;       /* Dark Slate */
+    --text-muted: #64748b;      /* Medium Slate */
+    
+    /* UI Elements */
+    --input-bg: rgba(255, 255, 255, 0.5);
+    --input-border: rgba(255, 255, 255, 0.8);
+    --card-hover-bg: rgba(255, 255, 255, 0.8);
+    
+    /* Brand Colors (Consistent across modes, slight opacity tweaks handled in gradients) */
+    --primary: #6366f1;
+    --primary-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    --secondary: #10b981;
+    --danger: #f43f5e;
+    --warning: #f59e0b;
+    --info: #0ea5e9;
+    
+    /* Layout Constants */
+    --sidebar-width: 280px;
+    --sidebar-collapsed: 80px;
+    --radius: 16px;
+    --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+body.dark-mode {
+    /* ===== DARK MODE OVERRIDES ===== */
+    /* Deep Night Gradient */
+    --bg-gradient: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+    
+    /* Dark Glass Panels */
+    --glass-bg: rgba(17, 25, 40, 0.75); 
+    --glass-border: rgba(255, 255, 255, 0.08);
+    --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+    
+    /* Dark Typography */
+    --text-main: #f8fafc;       /* Off-white */
+    --text-muted: #94a3b8;      /* Light Slate */
+    
+    /* UI Elements */
+    --input-bg: rgba(0, 0, 0, 0.3);
+    --input-border: rgba(255, 255, 255, 0.1);
+    --card-hover-bg: rgba(255, 255, 255, 0.1);
+}
+
+/* ===== GLOBAL RESET & BASE ===== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Outfit', sans-serif;
+}
+
+body {
+    background: var(--bg-gradient);
+    background-attachment: fixed;
+    background-size: cover;
+    color: var(--text-main);
+    min-height: 100vh;
+    transition: var(--transition);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(120, 120, 120, 0.3); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(120, 120, 120, 0.5); }
+
+/* ===== GLASS COMPONENT MIXINS ===== */
+.sidebar, .header, .card, .modal-content, .alert-toast {
+    background: var(--glass-bg);
+    backdrop-filter: blur(var(--blur-strength));
+    -webkit-backdrop-filter: blur(var(--blur-strength));
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+    transition: background 0.3s ease, border 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* ===== LAYOUT ===== */
+.app-container {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+    width: var(--sidebar-width);
+    height: 100vh;
+    position: fixed;
+    left: 0; top: 0;
+    z-index: 100;
+    border-right: 1px solid var(--glass-border);
+    border-top: 0; border-bottom: 0; border-left: 0;
+    padding: 24px 16px;
+    overflow-y: auto;
+}
+
+.sidebar.collapsed { width: var(--sidebar-collapsed); }
+
+.logo-container {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 24px; margin-bottom: 24px;
+    border-bottom: 1px solid var(--glass-border);
+}
+
+.logo {
+    font-size: 1.4rem; font-weight: 700; color: var(--text-main);
+    display: flex; align-items: center; gap: 12px; letter-spacing: 0.5px;
+}
+
+.logo i {
+    background: var(--primary-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-size: 1.8rem;
+    filter: drop-shadow(0 2px 4px rgba(99, 102, 241, 0.3));
+}
+
+.sidebar.collapsed .logo-text { display: none; }
+
+.sidebar-toggle {
+    background: transparent;
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    width: 32px; height: 32px;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: var(--transition);
+}
+
+.sidebar-toggle:hover {
+    background: rgba(255,255,255,0.1);
+    color: var(--text-main);
+    border-color: var(--text-main);
+}
+
+.nav-menu { list-style: none; }
+
+.nav-link {
+    display: flex; align-items: center; gap: 16px;
+    padding: 12px 16px;
+    color: var(--text-muted);
+    text-decoration: none;
+    border-radius: 12px;
+    transition: var(--transition);
+    margin-bottom: 6px;
+    border: 1px solid transparent;
+}
+
+.nav-link:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-main);
+    border-color: var(--glass-border);
+}
+
+.nav-link.active {
+    background: var(--primary-gradient);
+    color: white;
+    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+    border-color: transparent;
+}
+
+.nav-link i { width: 24px; text-align: center; font-size: 1.1rem; }
+
+.sidebar.collapsed .nav-text,
+.sidebar.collapsed .module-group-title { display: none; }
+
+.nav-divider {
+    height: 1px;
+    background: var(--glass-border);
+    margin: 16px 0;
+}
+
+.module-group-title {
+    font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1.5px;
+    color: var(--text-muted); margin: 20px 0 10px 12px; font-weight: 600;
+}
+
+/* ===== MAIN CONTENT ===== */
+.main-content {
+    flex: 1;
+    margin-left: var(--sidebar-width);
+    padding: 24px;
+    transition: var(--transition);
+}
+
+.sidebar.collapsed + .main-content { margin-left: var(--sidebar-collapsed); }
+
+/* ===== HEADER ===== */
+.header {
+    border-radius: var(--radius);
+    padding: 16px 24px;
+    margin-bottom: 30px;
+    display: flex; justify-content: space-between; align-items: center;
+    position: sticky; top: 24px; z-index: 90;
+}
+
+.header h1 {
+    font-size: 1.6rem; font-weight: 600; color: var(--text-main);
+}
+
+.header-right { display: flex; gap: 16px; align-items: center; }
+
+.dark-mode-toggle {
+    width: 42px; height: 42px;
+    border-radius: 12px;
+    background: rgba(125, 125, 125, 0.1);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: var(--transition);
+    color: var(--text-main);
+    border: 1px solid var(--glass-border);
+    font-size: 1.2rem;
+}
+
+.dark-mode-toggle:hover {
+    background: rgba(255, 255, 255, 0.2);
+    transform: rotate(15deg);
+}
+
+.user-profile {
+    display: flex; align-items: center; gap: 12px;
+    padding: 6px 16px 6px 6px;
+    background: rgba(125, 125, 125, 0.1);
+    border-radius: 40px;
+    border: 1px solid var(--glass-border);
+    cursor: pointer; transition: var(--transition);
+}
+
+.user-profile:hover { background: rgba(255, 255, 255, 0.2); }
+
+.user-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: var(--primary-gradient);
+    color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: 0.9rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+
+/* ===== SECTIONS & CARDS ===== */
+.section { display: none; animation: fadeUp 0.4s ease-out; }
+.section.active { display: block; }
+
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(15px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.card {
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 24px;
+    transition: var(--transition);
+}
+
+.card:hover {
+    transform: translateY(-4px);
+    background: var(--card-hover-bg);
+    border-color: rgba(255,255,255,0.3);
+}
+
+.card-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 20px; padding-bottom: 15px;
+    border-bottom: 1px solid var(--glass-border);
+}
+
+.card-title {
+    font-size: 1.1rem; font-weight: 600; color: var(--text-main);
+    display: flex; align-items: center; gap: 10px;
+}
+
+.card-title i { color: #8b5cf6; }
+
+/* ===== GRID SYSTEM ===== */
+.grid { display: grid; gap: 24px; }
+.grid-2 { grid-template-columns: repeat(2, 1fr); }
+.grid-3 { grid-template-columns: repeat(3, 1fr); }
+.grid-4 { grid-template-columns: repeat(4, 1fr); }
+
+/* ===== METRICS ===== */
+.metric-card {
+    text-align: center;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+}
+
+.metric-card::before {
+    content: ''; position: absolute;
+    top: -50%; left: -50%; width: 200%; height: 200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 60%);
+    opacity: 0; transition: opacity 0.5s;
+}
+.metric-card:hover::before { opacity: 1; }
+
+.metric-value {
+    font-size: 2.2rem; font-weight: 700;
+    margin: 10px 0 5px;
+    background: var(--primary-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+/* Fallback for text-fill-color in some contexts */
+@supports not (-webkit-background-clip: text) {
+    .metric-value { color: var(--primary); }
+}
+
+.metric-label { color: var(--text-muted); font-size: 0.85rem; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; }
+
+.metric-change {
+    font-size: 0.8rem; padding: 4px 10px; border-radius: 20px;
+    margin-top: 8px; font-weight: 600;
+}
+.metric-change.positive { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+.metric-change.negative { background: rgba(244, 63, 94, 0.15); color: #f43f5e; }
+
+/* ===== BUTTONS ===== */
+.btn {
+    padding: 10px 20px; border-radius: 12px; border: none;
+    font-weight: 500; cursor: pointer; transition: var(--transition);
+    display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem;
+}
+
+.btn-primary {
+    background: var(--primary-gradient); color: white;
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+}
+.btn-primary:hover {
+    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.5);
+    transform: translateY(-2px);
+}
+
+.btn-secondary { background: var(--secondary); color: white; }
+.btn-danger { background: var(--danger); color: white; }
+.btn-warning { background: var(--warning); color: white; }
+
+.btn-outline {
+    background: transparent; border: 1px solid var(--glass-border);
+    color: var(--text-main);
+}
+.btn-outline:hover {
+    background: rgba(255, 255, 255, 0.1); border-color: var(--text-main);
+}
+
+.btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+.btn-icon { width: 36px; height: 36px; padding: 0; justify-content: center; border-radius: 50%; }
+
+/* ===== FORMS ===== */
+.form-group { margin-bottom: 20px; }
+.form-row { display: flex; gap: 20px; }
+.form-row .form-group { flex: 1; }
+
+.form-label { display: block; margin-bottom: 8px; font-weight: 500; color: var(--text-main); font-size: 0.9rem; }
+
+.form-control {
+    width: 100%; padding: 12px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--input-border);
+    background: var(--input-bg);
+    color: var(--text-main);
+    font-size: 0.95rem;
+    transition: var(--transition);
+}
+
+.form-control:focus {
+    outline: none; border-color: #8b5cf6;
+    background: rgba(125, 125, 125, 0.15);
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
+}
+
+/* ===== TABLES ===== */
+.table-container { overflow-x: auto; }
+
+.table { width: 100%; border-collapse: separate; border-spacing: 0 4px; margin-top: 5px; }
+
+.table th {
+    text-align: left; padding: 15px;
+    color: var(--text-muted); font-weight: 600; font-size: 0.8rem;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--glass-border);
+}
+
+.table td {
+    padding: 15px;
+    color: var(--text-main);
+    background: rgba(255,255,255,0.02);
+}
+
+.table tr td:first-child { border-top-left-radius: 10px; border-bottom-left-radius: 10px; }
+.table tr td:last-child { border-top-right-radius: 10px; border-bottom-right-radius: 10px; }
+
+.table tr:hover td { background: rgba(255, 255, 255, 0.1); }
+
+/* ===== BADGES & STATUS ===== */
+.badge { padding: 5px 12px; border-radius: 8px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.badge-success { background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2); }
+.badge-warning { background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.2); }
+.badge-danger { background: rgba(244, 63, 94, 0.15); color: #f43f5e; border: 1px solid rgba(244, 63, 94, 0.2); }
+.badge-info { background: rgba(14, 165, 233, 0.15); color: #0ea5e9; border: 1px solid rgba(14, 165, 233, 0.2); }
+
+/* ===== ROOM GRID ===== */
+.room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
+
+.room-card {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 20px; border-radius: 16px;
+    text-align: center; border: 1px solid var(--glass-border);
+    cursor: pointer; transition: var(--transition);
+    position: relative; overflow: hidden;
+}
+
+.room-card:hover {
+    transform: translateY(-5px);
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+}
+
+.room-card::after {
+    content: ''; position: absolute; top:0; left:0; width: 4px; height: 100%;
+}
+.room-vacant::after { background: var(--secondary); }
+.room-occupied::after { background: var(--primary); }
+.room-dirty::after { background: var(--warning); }
+.room-maintenance::after { background: var(--danger); }
+
+.room-number { font-size: 1.5rem; font-weight: 700; margin-bottom: 4px; color: var(--text-main); }
+.room-type { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 10px; }
+.room-status { font-size: 0.7rem; padding: 4px 8px; border-radius: 4px; display: inline-block; font-weight: 600; opacity: 0.9; }
+
+/* Status specific colors for badges within cards */
+.room-vacant .room-status { color: #10b981; background: rgba(16, 185, 129, 0.1); }
+.room-occupied .room-status { color: #6366f1; background: rgba(99, 102, 241, 0.1); }
+.room-dirty .room-status { color: #f59e0b; background: rgba(245, 158, 11, 0.1); }
+.room-maintenance .room-status { color: #f43f5e; background: rgba(244, 63, 94, 0.1); }
+
+/* ===== CAMERA GRID ===== */
+.camera-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+
+.camera-feed {
+    background: #000; border-radius: 12px; aspect-ratio: 16/9;
+    position: relative; overflow: hidden;
+    border: 1px solid var(--glass-border);
+}
+
+.camera-feed::before {
+    content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: linear-gradient(45deg, rgba(0,0,0,0.2), transparent);
+    z-index: 1;
+}
+
+.camera-label {
+    position: absolute; bottom: 10px; left: 10px;
+    background: rgba(0, 0, 0, 0.6); padding: 4px 10px;
+    border-radius: 4px; font-size: 0.8rem; color: white; z-index: 2;
+}
+
+.camera-status {
+    position: absolute; top: 10px; right: 10px;
+    width: 10px; height: 10px; border-radius: 50%; z-index: 2;
+}
+.camera-status.online { background: #10b981; box-shadow: 0 0 10px #10b981; }
+.camera-status.offline { background: #f43f5e; box-shadow: 0 0 10px #f43f5e; }
+
+.ptz-controls {
+    position: absolute; bottom: 10px; right: 10px; display: flex; gap: 5px; z-index: 2;
+}
+.ptz-btn {
+    width: 28px; height: 28px; border-radius: 4px;
+    background: rgba(255, 255, 255, 0.2); color: white; border: none;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.ptz-btn:hover { background: var(--primary); }
+
+/* ===== MODAL ===== */
+.modal {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(8px);
+    z-index: 2000; display: flex; align-items: center; justify-content: center;
+    opacity: 0; visibility: hidden; transition: var(--transition);
+}
+
+.modal.active { opacity: 1; visibility: visible; }
+
+.modal-content {
+    width: 90%; max-width: 600px; padding: 30px; border-radius: 24px;
+    transform: scale(0.95); transition: var(--transition);
+}
+
+.modal.active .modal-content { transform: scale(1); }
+
+.modal-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 24px; border-bottom: 1px solid var(--glass-border); padding-bottom: 15px;
+}
+.modal-title { font-size: 1.4rem; color: var(--text-main); }
+.modal-close { background: none; border: none; font-size: 1.5rem; color: var(--text-muted); cursor: pointer; }
+.modal-close:hover { color: var(--danger); }
+
+/* ===== TOAST ===== */
+.alert-toast {
+    position: fixed; bottom: 30px; right: 30px;
+    padding: 20px; border-radius: 16px; width: 350px; z-index: 3000;
+    transform: translateY(100px); opacity: 0; transition: var(--transition);
+    border-left: 4px solid var(--danger);
+    background: rgba(20, 20, 20, 0.9);
+}
+
+.alert-toast.show { transform: translateY(0); opacity: 1; }
+.alert-title { color: var(--danger); font-weight: 700; margin-bottom: 5px; }
+.alert-message { color: white; font-size: 0.9rem; }
+.alert-time { font-size: 0.75rem; color: #999; margin-top: 5px; text-align: right; }
+
+/* ===== UTILITIES ===== */
+.text-right { text-align: right; }
+.text-center { text-align: center; }
+.w-100 { width: 100%; }
+.mt-20 { margin-top: 20px; }
+.mb-20 { margin-bottom: 20px; }
+.mr-10 { margin-right: 10px; }
+.d-flex { display: flex; }
+.align-center { align-items: center; }
+.gap-10 { gap: 10px; }
+.scrollable { max-height: 400px; overflow-y: auto; padding-right: 5px; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 992px) {
+    .grid-4, .grid-3 { grid-template-columns: repeat(2, 1fr); }
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.collapsed { transform: translateX(0); width: var(--sidebar-width); }
+    .main-content { margin-left: 0 !important; }
+}
+
+@media (max-width: 768px) {
+    .grid-2, .grid-4, .grid-3, .camera-grid { grid-template-columns: 1fr; }
+    .form-row { flex-direction: column; gap: 0; }
+    .room-grid { grid-template-columns: repeat(2, 1fr); }
+    .header h1 { font-size: 1.2rem; }
+    .user-name { display: none; }
+}
+    </style>
 </head>
 <body>
-    <!-- HEADER -->
-    <header class="header">
-        <nav class="navbar">
-            <a href="#" class="logo" id="homeLink">
-                <i class="fas fa-hotel logo-icon"></i>
-                <span class="logo-text">Hotel Reservations</span>
-            </a>
-            
-            <div class="user-menu">
-                <div class="user-profile" id="userProfile">
-                    <div class="user-avatar">GS</div>
-                    <span class="user-name">Guest</span>
-                    <i class="fas fa-chevron-down"></i>
+    <div class="app-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <div class="logo-container">
+                <div class="logo">
+                    <i class="fas fa-hotel"></i>
+                    <span class="logo-text">ZYNTRAZ PMS</span>
                 </div>
-                <button class="btn btn-secondary" id="myBookingsBtn">My Bookings</button>
+                <button class="sidebar-toggle" id="sidebarToggle">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
             </div>
-        </nav>
-    </header>
+            
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a href="#dashboard" class="nav-link active">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span class="nav-text">Dashboard</span>
+                    </a>
+                </li>
+                
+                <li class="nav-divider"></li>
+                <div class="module-group-title">Property Operations</div>
+                
+                <li class="nav-item">
+                    <a href="#room-rack" class="nav-link">
+                        <i class="fas fa-bed"></i>
+                        <span class="nav-text">Room Rack</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#reservations" class="nav-link">
+                        <i class="fas fa-calendar-check"></i>
+                        <span class="nav-text">Reservations</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#guest-crm" class="nav-link">
+                        <i class="fas fa-users"></i>
+                        <span class="nav-text">Guest CRM</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#housekeeping" class="nav-link">
+                        <i class="fas fa-broom"></i>
+                        <span class="nav-text">Housekeeping</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#maintenance" class="nav-link">
+                        <i class="fas fa-tools"></i>
+                        <span class="nav-text">Maintenance</span>
+                    </a>
+                </li>
+                
+                <li class="nav-divider"></li>
+                <div class="module-group-title">Revenue & F&B</div>
+                
+                <li class="nav-item">
+                    <a href="#banquet-events" class="nav-link">
+                        <i class="fas fa-glass-cheers"></i>
+                        <span class="nav-text">Banquet & Events</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#laundry" class="nav-link">
+                        <i class="fas fa-tshirt"></i>
+                        <span class="nav-text">Laundry</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#pos-outlets" class="nav-link">
+                        <i class="fas fa-cash-register"></i>
+                        <span class="nav-text">POS & Outlets</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#finance-audit" class="nav-link">
+                        <i class="fas fa-file-invoice-dollar"></i>
+                        <span class="nav-text">Finance + Night Audit</span>
+                    </a>
+                </li>
+                
+                <li class="nav-divider"></li>
+                <div class="module-group-title">Integrations</div>
+                
+                <li class="nav-item">
+                    <a href="#sap-integration" class="nav-link">
+                        <i class="fas fa-database"></i>
+                        <span class="nav-text">SAP S/4HANA</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#channel-manager" class="nav-link">
+                        <i class="fas fa-sync-alt"></i>
+                        <span class="nav-text">Channel Manager</span>
+                    </a>
+                </li>
+                
+                <li class="nav-divider"></li>
+                <div class="module-group-title">Administration</div>
+                
+                <li class="nav-item">
+                    <a href="#staff-management" class="nav-link">
+                        <i class="fas fa-user-tie"></i>
+                        <span class="nav-text">Staff Management</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#reports-analytics" class="nav-link">
+                        <i class="fas fa-chart-pie"></i>
+                        <span class="nav-text">Reports & Analytics</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#security-monitoring" class="nav-link">
+                        <i class="fas fa-shield-alt"></i>
+                        <span class="nav-text">Security & Monitoring</span>
+                    </a>
+                </li>
+            </ul>
+        </aside>
 
-    <!-- BOOKING WIDGET -->
-    <div class="booking-widget">
-        <div class="widget-tabs">
-            <button class="widget-tab active" data-tab="search">Search Rooms</button>
-            <button class="widget-tab" data-tab="quick-book">Quick Book</button>
-        </div>
-        
-        <form class="booking-form" id="searchForm">
-            <div class="form-group">
-                <label class="form-label">Check-in Date</label>
-                <input type="date" class="form-control" id="checkinDate" required>
-            </div>
-            
-            <div class="form-group">
-                <label class="form-label">Check-out Date</label>
-                <input type="date" class="form-control" id="checkoutDate" required>
-            </div>
-            
-            <div class="form-group">
-                <label class="form-label">Guests</label>
-                <select class="form-control" id="guests">
-                    <option value="1">1 Guest</option>
-                    <option value="2" selected>2 Guests</option>
-                    <option value="3">3 Guests</option>
-                    <option value="4">4 Guests</option>
-                    <option value="5+">5+ Guests</option>
-                </select>
-            </div>
-            
-            <div class="form-group">
-                <label class="form-label">Rooms</label>
-                <select class="form-control" id="rooms">
-                    <option value="1">1 Room</option>
-                    <option value="2">2 Rooms</option>
-                    <option value="3">3 Rooms</option>
-                </select>
-            </div>
-            
-            <div class="form-group">
-                <button type="submit" class="btn btn-primary btn-block" id="searchBtn">
-                    <i class="fas fa-search"></i>
-                    Search Available Rooms
-                </button>
-            </div>
-        </form>
-        
-        <form class="booking-form d-none" id="quickBookForm">
-            <div class="form-group">
-                <label class="form-label">Room Type</label>
-                <select class="form-control" id="quickRoomType">
-                    <option value="">Select Room Type</option>
-                    <option value="standard">Standard Room</option>
-                    <option value="deluxe">Deluxe Room</option>
-                    <option value="suite">Suite</option>
-                    <option value="executive">Executive Suite</option>
-                </select>
-            </div>
-            
-            <div class="form-group">
-                <label class="form-label">Dates</label>
-                <div style="display: flex; gap: 0.5rem;">
-                    <input type="date" class="form-control" id="quickCheckin" style="flex: 1;">
-                    <input type="date" class="form-control" id="quickCheckout" style="flex: 1;">
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            <!-- HEADER -->
+            <header class="header">
+                <div class="header-left">
+                    <h1 id="pageTitle">Dashboard</h1>
                 </div>
-            </div>
-            
-            <div class="form-group">
-                <button type="submit" class="btn btn-primary btn-block">
-                    <i class="fas fa-bolt"></i>
-                    Book Instantly
-                </button>
-            </div>
-        </form>
+                <div class="header-right">
+                    <div class="dark-mode-toggle" id="darkModeToggle">
+                        <i class="fas fa-moon"></i>
+                    </div>
+                    <div class="user-profile">
+                        <div class="user-avatar">JD</div>
+                        <div class="user-name">John Doe</div>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                </div>
+            </header>
+
+            <!-- SECTIONS -->
+            <!-- DASHBOARD -->
+            <section id="dashboard" class="section active">
+                <h2 class="section-title"><i class="fas fa-tachometer-alt"></i> Dashboard</h2>
+                
+                <!-- Key Metrics -->
+                <div class="grid grid-4">
+                    <div class="card metric-card">
+                        <i class="fas fa-hotel fa-2x" style="color: #1a73e8;"></i>
+                        <div class="metric-value">84%</div>
+                        <div class="metric-label">Occupancy Rate</div>
+                        <div class="metric-change positive">+2.4%</div>
+                    </div>
+                    <div class="card metric-card">
+                        <i class="fas fa-dollar-sign fa-2x" style="color: #34a853;"></i>
+                        <div class="metric-value">$189</div>
+                        <div class="metric-label">ADR</div>
+                        <div class="metric-change positive">+$12</div>
+                    </div>
+                    <div class="card metric-card">
+                        <i class="fas fa-chart-line fa-2x" style="color: #ea4335;"></i>
+                        <div class="metric-value">$159</div>
+                        <div class="metric-label">RevPAR</div>
+                        <div class="metric-change positive">+$18</div>
+                    </div>
+                    <div class="card metric-card">
+                        <i class="fas fa-money-bill-wave fa-2x" style="color: #fbbc05;"></i>
+                        <div class="metric-value">$24,850</div>
+                        <div class="metric-label">Today's Revenue</div>
+                        <div class="metric-change positive">+$2,150</div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-2">
+                    <!-- Revenue Chart -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-chart-line"></i> Revenue Trend</h3>
+                        </div>
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                    
+                    <!-- Room Status Chart -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-chart-pie"></i> Room Status</h3>
+                        </div>
+                        <canvas id="roomStatusChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="grid grid-2">
+                    <!-- Recent Activity -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-history"></i> Recent Activity</h3>
+                            <button class="btn btn-sm btn-outline">View All</button>
+                        </div>
+                        <div class="scrollable">
+                            <table class="table">
+                                <tbody id="recentActivity">
+                                    <!-- Activity will be populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- Security Alerts -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-shield-alt"></i> Security Alerts</h3>
+                            <span class="badge badge-danger">3 New</span>
+                        </div>
+                        <div class="scrollable">
+                            <table class="table">
+                                <tbody id="securityAlerts">
+                                    <!-- Alerts will be populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Arrivals/Departures -->
+                <div class="grid grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-sign-in-alt"></i> Today's Arrivals</h3>
+                        </div>
+                        <div class="scrollable">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Room</th>
+                                        <th>Guest</th>
+                                        <th>Time</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="todaysArrivals">
+                                    <!-- Arrivals will be populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-sign-out-alt"></i> Today's Departures</h3>
+                        </div>
+                        <div class="scrollable">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Room</th>
+                                        <th>Guest</th>
+                                        <th>Time</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="todaysDepartures">
+                                    <!-- Departures will be populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ROOM RACK -->
+            <section id="room-rack" class="section">
+                <h2 class="section-title"><i class="fas fa-bed"></i> Room Rack</h2>
+                
+                <!-- Filters -->
+                <div class="card mb-20">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Floor</label>
+                            <select class="form-control" id="floorFilter">
+                                <option value="all">All Floors</option>
+                                <option value="1">Floor 1</option>
+                                <option value="2">Floor 2</option>
+                                <option value="3">Floor 3</option>
+                                <option value="4">Floor 4</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Room Type</label>
+                            <select class="form-control" id="typeFilter">
+                                <option value="all">All Types</option>
+                                <option value="standard">Standard</option>
+                                <option value="deluxe">Deluxe</option>
+                                <option value="suite">Suite</option>
+                                <option value="executive">Executive Suite</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Status</label>
+                            <select class="form-control" id="statusFilter">
+                                <option value="all">All Status</option>
+                                <option value="vacant">Vacant</option>
+                                <option value="occupied">Occupied</option>
+                                <option value="dirty">Dirty</option>
+                                <option value="maintenance">Maintenance</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="align-self: flex-end;">
+                            <button class="btn btn-primary w-100" id="applyFilters">Apply Filters</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Room Grid -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-th-large"></i> Room Grid</h3>
+                        <div>
+                            <span class="badge badge-success mr-10">Vacant: 24</span>
+                            <span class="badge badge-primary mr-10">Occupied: 68</span>
+                            <span class="badge badge-warning mr-10">Dirty: 12</span>
+                            <span class="badge badge-danger">Maintenance: 4</span>
+                        </div>
+                    </div>
+                    <div class="room-grid" id="roomGrid">
+                        <!-- Rooms will be populated by JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- RESERVATIONS -->
+            <section id="reservations" class="section">
+                <h2 class="section-title"><i class="fas fa-calendar-check"></i> Reservations</h2>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-list"></i> Reservation List</h3>
+                        <div class="d-flex align-center gap-10">
+                            <div class="mb-0">
+                                <input type="text" class="form-control" id="reservationSearch" placeholder="Search reservations...">
+                            </div>
+                            <button class="btn btn-outline" id="refreshReservationsBtn" title="Refresh">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
+                            <button class="btn btn-primary" id="newReservationBtn">
+                                <i class="fas fa-plus"></i> New Reservation
+                            </button>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Guest</th>
+                                    <th>Room</th>
+                                    <th>Check-in</th>
+                                    <th>Check-out</th>
+                                    <th>Status</th>
+                                    <th>Total</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reservationList">
+                                <!-- Reservations will be populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- GUEST CRM -->
+            <section id="guest-crm" class="section">
+                <h2 class="section-title"><i class="fas fa-users"></i> Guest CRM</h2>
+                
+                <div class="grid grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-list"></i> Guest List</h3>
+                            <button class="btn btn-primary" id="addGuestBtn">
+                                <i class="fas fa-user-plus"></i> Add Guest
+                            </button>
+                        </div>
+                        <div class="table-container scrollable">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Name</th>
+                                        <th>Email</th>
+                                        <th>Phone</th>
+                                        <th>Country</th>
+                                        <th>VIP</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="guestList">
+                                    <!-- Guests will be populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-chart-pie"></i> Guest Demographics</h3>
+                        </div>
+                        <canvas id="guestDemographicsChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- HOUSEKEEPING -->
+            <section id="housekeeping" class="section">
+                <h2 class="section-title"><i class="fas fa-broom"></i> Housekeeping</h2>
+                
+                <div class="grid grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-tasks"></i> Daily Tasks</h3>
+                            <button class="btn btn-primary" id="assignTasksBtn">
+                                <i class="fas fa-user-check"></i> Assign Tasks
+                            </button>
+                        </div>
+                        <div class="table-container scrollable">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Room</th>
+                                        <th>Status</th>
+                                        <th>Cleaner</th>
+                                        <th>Start Time</th>
+                                        <th>Finish Time</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="housekeepingTasks">
+                                    <!-- Tasks will be populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-chart-bar"></i> Housekeeping Performance</h3>
+                        </div>
+                        <canvas id="hkPerformanceChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MAINTENANCE -->
+            <section id="maintenance" class="section">
+                <h2 class="section-title"><i class="fas fa-tools"></i> Maintenance</h2>
+                
+                <div class="grid grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-ticket-alt"></i> Maintenance Tickets</h3>
+                            <button class="btn btn-primary" id="newMaintenanceBtn">
+                                <i class="fas fa-plus"></i> New Ticket
+                            </button>
+                        </div>
+                        <div class="table-container scrollable">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Room/Area</th>
+                                        <th>Issue</th>
+                                        <th>Priority</th>
+                                        <th>Reported</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="maintenanceTickets">
+                                    <!-- Tickets will be populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-chart-bar"></i> Maintenance Stats</h3>
+                        </div>
+                        <canvas id="maintenanceStatsChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- BANQUET & EVENTS -->
+            <section id="banquet-events" class="section">
+                <h2 class="section-title"><i class="fas fa-glass-cheers"></i> Banquet & Events</h2>
+                
+                <div class="grid grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-calendar-plus"></i> Book Event</h3>
+                        </div>
+                        <form id="eventBookingForm">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">Event Name</label>
+                                    <input type="text" class="form-control" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Event Type</label>
+                                    <select class="form-control" required>
+                                        <option value="">Select Type</option>
+                                        <option>Wedding</option>
+                                        <option>Conference</option>
+                                        <option>Banquet</option>
+                                        <option>Meeting</option>
+                                        <option>Party</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">Start Date & Time</label>
+                                    <input type="datetime-local" class="form-control" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">End Date & Time</label>
+                                    <input type="datetime-local" class="form-control" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Number of Guests</label>
+                                <input type="number" class="form-control" min="1" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Special Requirements</label>
+                                <textarea class="form-control" rows="3"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Book Event</button>
+                        </form>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-list"></i> Upcoming Events</h3>
+                        </div>
+                        <div class="table-container scrollable">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Event</th>
+                                        <th>Type</th>
+                                        <th>Date</th>
+                                        <th>Guests</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="upcomingEvents">
+                                    <!-- Events will be populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- LAUNDRY -->
+            <section id="laundry" class="section">
+                <h2 class="section-title"><i class="fas fa-tshirt"></i> Laundry</h2>
+                
+                <div class="grid grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-plus-circle"></i> Create Laundry Order</h3>
+                        </div>
+                        <form id="laundryOrderForm">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">Room Number</label>
+                                    <input type="text" class="form-control" id="laundryRoom" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Guest Name</label>
+                                    <input type="text" class="form-control" id="laundryGuest" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Items</label>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label">Shirts</label>
+                                        <input type="number" class="form-control" min="0" value="0">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Pants</label>
+                                        <input type="number" class="form-control" min="0" value="0">
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label">Towels</label>
+                                        <input type="number" class="form-control" min="0" value="0">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Bed Sheets</label>
+                                        <input type="number" class="form-control" min="0" value="0">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Instructions</label>
+                                <textarea class="form-control" rows="2"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Create Order</button>
+                        </form>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-clipboard-list"></i> Laundry Orders</h3>
+                        </div>
+                        <div class="table-container scrollable">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Order ID</th>
+                                        <th>Room</th>
+                                        <th>Items</th>
+                                        <th>Status</th>
+                                        <th>Created</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="laundryOrders">
+                                    <!-- Orders will be populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- POS & OUTLETS -->
+            <section id="pos-outlets" class="section">
+                <h2 class="section-title"><i class="fas fa-cash-register"></i> POS & Outlets</h2>
+                
+                <div class="grid grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-credit-card"></i> Post Charge to Room</h3>
+                        </div>
+                        <form id="posChargeForm">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">Room Number</label>
+                                    <input type="text" class="form-control" id="posRoom" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Guest Name</label>
+                                    <input type="text" class="form-control" id="posGuest" readonly>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Outlet</label>
+                                <select class="form-control" required>
+                                    <option value="">Select Outlet</option>
+                                    <option>Restaurant</option>
+                                    <option>Bar</option>
+                                    <option>Spa</option>
+                                    <option>Gift Shop</option>
+                                    <option>Room Service</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Items</label>
+                                <div id="posItems">
+                                    <div class="form-row mb-10">
+                                        <div class="form-group">
+                                            <input type="text" class="form-control" placeholder="Item Description">
+                                        </div>
+                                        <div class="form-group">
+                                            <input type="number" class="form-control" placeholder="Qty" min="1" value="1">
+                                        </div>
+                                        <div class="form-group">
+                                            <input type="number" class="form-control" placeholder="Price" step="0.01">
+                                        </div>
+                                        <button type="button" class="btn btn-danger btn-icon remove-item">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn btn-outline w-100" id="addPosItem">
+                                    <i class="fas fa-plus"></i> Add Item
+                                </button>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Total Amount</label>
+                                <input type="text" class="form-control" id="posTotal" value="$0.00" readonly>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Post Charge</button>
+                        </form>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-receipt"></i> Recent Transactions</h3>
+                        </div>
+                        <div class="table-container scrollable">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Room</th>
+                                        <th>Outlet</th>
+                                        <th>Amount</th>
+                                        <th>Time</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="posTransactions">
+                                    <!-- Transactions will be populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- POS Summary -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-chart-bar"></i> POS Summary</h3>
+                    </div>
+                    <div class="grid grid-4">
+                        <div class="metric-card">
+                            <div class="metric-value">$8,425</div>
+                            <div class="metric-label">Today's Revenue</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value">$142,380</div>
+                            <div class="metric-label">Monthly Revenue</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value">312</div>
+                            <div class="metric-label">Today's Transactions</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value">$45.20</div>
+                            <div class="metric-label">Average Ticket</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- FINANCE + NIGHT AUDIT -->
+            <section id="finance-audit" class="section">
+                <h2 class="section-title"><i class="fas fa-file-invoice-dollar"></i> Finance + Night Audit</h2>
+                
+                <div class="grid grid-4">
+                    <div class="card metric-card">
+                        <i class="fas fa-money-bill-wave fa-2x" style="color: #1a73e8;"></i>
+                        <div class="metric-value">$245,820</div>
+                        <div class="metric-label">Month Revenue</div>
+                    </div>
+                    <div class="card metric-card">
+                        <i class="fas fa-receipt fa-2x" style="color: #34a853;"></i>
+                        <div class="metric-value">$18,425</div>
+                        <div class="metric-label">Today's Postings</div>
+                    </div>
+                    <div class="card metric-card">
+                        <i class="fas fa-bed fa-2x" style="color: #ea4335;"></i>
+                        <div class="metric-value">$12,840</div>
+                        <div class="metric-label">Room Revenue</div>
+                    </div>
+                    <div class="card metric-card">
+                        <i class="fas fa-utensils fa-2x" style="color: #fbbc05;"></i>
+                        <div class="metric-value">$5,585</div>
+                        <div class="metric-label">F&B Revenue</div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-moon"></i> Night Audit Dashboard</h3>
+                            <button class="btn btn-primary" id="runNightAudit">
+                                <i class="fas fa-play"></i> Run Night Audit
+                            </button>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Audit Date</label>
+                            <input type="date" class="form-control" id="auditDate" value="2023-10-26">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Room & Tax Posting Simulation</label>
+                            <button type="button" class="btn btn-outline w-100" id="simulatePostings">
+                                Simulate Room & Tax Postings
+                            </button>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Audit Report</label>
+                            <textarea class="form-control" rows="8" id="auditReport" readonly>
+[System] Night audit initialized...
+[System] Checking room status...
+[System] Verifying rates...
+[System] Posting room revenue...
+[System] Posting tax...
+[System] Generating reports...
+[System] Audit completed successfully.
+                            </textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-file-pdf"></i> Daily Report</h3>
+                            <button class="btn btn-danger" id="generateDailyReport">
+                                <i class="fas fa-file-pdf"></i> Generate PDF Report
+                            </button>
+                        </div>
+                        <div id="reportContent">
+                            <h3>Daily Financial Report</h3>
+                            <p><strong>Date:</strong> October 26, 2023</p>
+                            <p><strong>Hotel:</strong> Grand Hotel & Resorts</p>
+                            <hr>
+                            <h4>Revenue Summary</h4>
+                            <table class="table">
+                                <tr>
+                                    <td>Room Revenue</td>
+                                    <td class="text-right">$12,840.00</td>
+                                </tr>
+                                <tr>
+                                    <td>Food & Beverage</td>
+                                    <td class="text-right">$5,585.00</td>
+                                </tr>
+                                <tr>
+                                    <td>Other Revenue</td>
+                                    <td class="text-right">$2,150.00</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Total Revenue</strong></td>
+                                    <td class="text-right"><strong>$20,575.00</strong></td>
+                                </tr>
+                            </table>
+                            <h4>Occupancy Statistics</h4>
+                            <table class="table">
+                                <tr>
+                                    <td>Total Rooms</td>
+                                    <td class="text-right">108</td>
+                                </tr>
+                                <tr>
+                                    <td>Rooms Sold</td>
+                                    <td class="text-right">84</td>
+                                </tr>
+                                <tr>
+                                    <td>Occupancy Rate</td>
+                                    <td class="text-right">77.78%</td>
+                                </tr>
+                                <tr>
+                                    <td>Average Daily Rate (ADR)</td>
+                                    <td class="text-right">$152.86</td>
+                                </tr>
+                                <tr>
+                                    <td>Revenue per Available Room (RevPAR)</td>
+                                    <td class="text-right">$118.86</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SAP S/4HANA INTEGRATION -->
+            <section id="sap-integration" class="section">
+                <h2 class="section-title"><i class="fas fa-database"></i> SAP S/4HANA Integration</h2>
+                
+                <div class="grid grid-4">
+                    <div class="card metric-card">
+                        <i class="fas fa-exchange-alt fa-2x" style="color: #1a73e8;"></i>
+                        <div class="metric-value">1,248</div>
+                        <div class="metric-label">Total Postings</div>
+                    </div>
+                    <div class="card metric-card">
+                        <i class="fas fa-check-circle fa-2x" style="color: #34a853;"></i>
+                        <div class="metric-value">99.7%</div>
+                        <div class="metric-label">Sync Success Rate</div>
+                    </div>
+                    <div class="card metric-card">
+                        <i class="fas fa-clock fa-2x" style="color: #fbbc05;"></i>
+                        <div class="metric-value">02:15</div>
+                        <div class="metric-label">Last Sync Time</div>
+                    </div>
+                    <div class="card metric-card">
+                        <i class="fas fa-exclamation-triangle fa-2x" style="color: #ea4335;"></i>
+                        <div class="metric-value">3</div>
+                        <div class="metric-label">Pending Errors</div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-cogs"></i> SAP Actions</h3>
+                    </div>
+                    <div class="grid grid-4">
+                        <button class="btn btn-outline" id="syncFinancials">
+                            <i class="fas fa-sync"></i> Sync Financials
+                        </button>
+                        <button class="btn btn-outline" id="generateIDoc">
+                            <i class="fas fa-file-export"></i> Generate IDoc
+                        </button>
+                        <button class="btn btn-outline" id="runReconciliation">
+                            <i class="fas fa-balance-scale"></i> Run Reconciliation
+                        </button>
+                        <button class="btn btn-outline" id="exportGLReport">
+                            <i class="fas fa-download"></i> Export GL Report
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="grid grid-3">
+                    <!-- SAP FI/CO -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-file-invoice-dollar"></i> SAP FI/CO</h3>
+                        </div>
+                        <form id="sapPostingForm">
+                            <div class="form-group">
+                                <label class="form-label">Document Type</label>
+                                <select class="form-control">
+                                    <option>Debit Document</option>
+                                    <option>Credit Document</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">GL Account</label>
+                                <select class="form-control">
+                                    <option>400000 - Room Revenue</option>
+                                    <option>400100 - Food Revenue</option>
+                                    <option>400200 - Beverage Revenue</option>
+                                    <option>500000 - Cost of Sales</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Cost Center</label>
+                                <select class="form-control">
+                                    <option>1000 - Front Office</option>
+                                    <option>1100 - Housekeeping</option>
+                                    <option>1200 - Food & Beverage</option>
+                                    <option>1300 - Maintenance</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Amount</label>
+                                <input type="number" class="form-control" step="0.01">
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Post Document</button>
+                        </form>
+                    </div>
+                    
+                    <!-- SAP MM -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-boxes"></i> SAP MM</h3>
+                        </div>
+                        <form id="sapMMForm">
+                            <div class="form-group">
+                                <label class="form-label">Add Inventory Item</label>
+                                <input type="text" class="form-control" placeholder="Item Name">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Quantity</label>
+                                <input type="number" class="form-control" min="1">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Create Purchase Order</label>
+                                <select class="form-control">
+                                    <option>Food Supplies</option>
+                                    <option>Cleaning Materials</option>
+                                    <option>Guest Amenities</option>
+                                    <option>Office Supplies</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Submit</button>
+                        </form>
+                    </div>
+                    
+                    <!-- SAP IDOC Monitor -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-tasks"></i> SAP IDOC Monitor</h3>
+                        </div>
+                        <div class="table-container scrollable">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>IDOC Number</th>
+                                        <th>Direction</th>
+                                        <th>Status</th>
+                                        <th>Timestamp</th>
+                                        <th>Reference</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="idocMonitor">
+                                    <!-- IDOCs will be populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CHANNEL MANAGER -->
+            <section id="channel-manager" class="section">
+                <h2 class="section-title"><i class="fas fa-sync-alt"></i> Channel Manager</h2>
+                
+                <div class="grid grid-4">
+                    <div class="card metric-card">
+                        <i class="fab fa-booking fa-2x" style="color: #003580;"></i>
+                        <div class="metric-value">42</div>
+                        <div class="metric-label">Booking.com</div>
+                    </div>
+                    <div class="card metric-card">
+                        <i class="fas fa-globe fa-2x" style="color: #ff5a5f;"></i>
+                        <div class="metric-value">18</div>
+                        <div class="metric-label">Agoda</div>
+                    </div>
+                    <div class="card metric-card">
+                        <i class="fab fa-expedia fa-2x" style="color: #00a8e0;"></i>
+                        <div class="metric-value">24</div>
+                        <div class="metric-label">Expedia</div>
+                    </div>
+                    <div class="card metric-card">
+                        <i class="fas fa-hotel fa-2x" style="color: #1a73e8;"></i>
+                        <div class="metric-value">48</div>
+                        <div class="metric-label">Direct</div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-chart-line"></i> Channel Performance</h3>
+                        <div class="d-flex align-center gap-10">
+                            <span><i class="fas fa-clock"></i> Last Updated: 14:30</span>
+                            <button class="btn btn-primary" id="syncAllChannels">
+                                <i class="fas fa-sync"></i> Sync All Channels
+                            </button>
+                        </div>
+                    </div>
+                    <canvas id="channelPerformanceChart"></canvas>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-list"></i> OTA List</h3>
+                    </div>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Channel</th>
+                                    <th>Availability</th>
+                                    <th>Rate Plan</th>
+                                    <th>Last Updated</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="otaList">
+                                <!-- OTA List will be populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- STAFF MANAGEMENT -->
+            <section id="staff-management" class="section">
+                <h2 class="section-title"><i class="fas fa-user-tie"></i> Staff Management</h2>
+                
+                <div class="grid grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-users"></i> Staff List</h3>
+                            <button class="btn btn-primary" id="addStaffBtn">
+                                <i class="fas fa-user-plus"></i> Add Staff
+                            </button>
+                        </div>
+                        <div class="table-container scrollable">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Name</th>
+                                        <th>Position</th>
+                                        <th>Department</th>
+                                        <th>Shift</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="staffList">
+                                    <!-- Staff will be populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-calendar-alt"></i> Shift Scheduling</h3>
+                        </div>
+                        <form id="shiftScheduleForm">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">Staff Member</label>
+                                    <select class="form-control">
+                                        <option>John Smith</option>
+                                        <option>Maria Garcia</option>
+                                        <option>David Chen</option>
+                                        <option>Sarah Johnson</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Shift</label>
+                                    <select class="form-control">
+                                        <option>Morning (7AM-3PM)</option>
+                                        <option>Evening (3PM-11PM)</option>
+                                        <option>Night (11PM-7AM)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">Start Date</label>
+                                    <input type="date" class="form-control">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">End Date</label>
+                                    <input type="date" class="form-control">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Handover Notes</label>
+                                <textarea class="form-control" rows="4"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Schedule Shift</button>
+                        </form>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-chart-bar"></i> Staff Performance</h3>
+                    </div>
+                    <canvas id="staffPerformanceChart"></canvas>
+                </div>
+            </section>
+
+            <!-- REPORTS & ANALYTICS -->
+            <section id="reports-analytics" class="section">
+                <h2 class="section-title"><i class="fas fa-chart-pie"></i> Reports & Analytics</h2>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-cog"></i> Report Generator</h3>
+                        <button class="btn btn-danger" id="generateReportPdf">
+                            <i class="fas fa-file-pdf"></i> Generate PDF
+                        </button>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Report Type</label>
+                            <select class="form-control" id="reportType">
+                                <option>Occupancy Report</option>
+                                <option>Financial Report</option>
+                                <option>Housekeeping Report</option>
+                                <option>Guest Statistics</option>
+                                <option>SAP Integration Report</option>
+                                <option>Incident Report</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Date Range</label>
+                            <select class="form-control" id="dateRange">
+                                <option>Today</option>
+                                <option>Yesterday</option>
+                                <option>This Week</option>
+                                <option>Last Week</option>
+                                <option>This Month</option>
+                                <option>Last Month</option>
+                                <option>Custom Range</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="align-self: flex-end;">
+                            <button class="btn btn-primary w-100" id="generateReport">
+                                <i class="fas fa-play"></i> Generate Report
+                            </button>
+                        </div>
+                    </div>
+                    <div id="customDateRange" style="display: none;">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Start Date</label>
+                                <input type="date" class="form-control">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">End Date</label>
+                                <input type="date" class="form-control">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-history"></i> Recent Reports History</h3>
+                    </div>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Report ID</th>
+                                    <th>Type</th>
+                                    <th>Date Range</th>
+                                    <th>Generated By</th>
+                                    <th>Generated On</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentReports">
+                                <!-- Reports will be populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECURITY CAMERA & INCIDENT DETECTION -->
+            <section id="security-monitoring" class="section">
+                <h2 class="section-title"><i class="fas fa-shield-alt"></i> Security Camera & Incident Detection</h2>
+                
+                <!-- Live Camera Monitoring -->
+                <div class="card mb-20">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-video"></i> Live Camera Monitoring</h3>
+                        <div class="d-flex align-center gap-10">
+                            <button class="btn btn-outline" id="fullscreenCameras">
+                                <i class="fas fa-expand"></i> Fullscreen
+                            </button>
+                            <button class="btn btn-primary" id="refreshCameras">
+                                <i class="fas fa-sync"></i> Refresh Feeds
+                            </button>
+                        </div>
+                    </div>
+                    <div class="camera-grid" id="cameraGrid">
+                        <!-- Camera feeds will be populated by JS -->
+                    </div>
+                </div>
+                
+                <div class="grid grid-2">
+                    <!-- AI Incident Detection -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-robot"></i> AI Incident Detection</h3>
+                            <span class="badge badge-danger">5 Active</span>
+                        </div>
+                        <div class="table-container scrollable">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Time</th>
+                                        <th>Incident Type</th>
+                                        <th>Camera</th>
+                                        <th>Risk Level</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="incidentDetection">
+                                    <!-- Incidents will be populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- Incident Log -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-clipboard-list"></i> Incident Log</h3>
+                            <button class="btn btn-danger" id="exportIncidentLog">
+                                <i class="fas fa-file-pdf"></i> Export PDF
+                            </button>
+                        </div>
+                        <div class="table-container scrollable">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Date & Time</th>
+                                        <th>Incident Type</th>
+                                        <th>Location</th>
+                                        <th>Risk Level</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="incidentLog">
+                                    <!-- Incident log will be populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
     </div>
 
-    <!-- ROOMS SECTION -->
-    <section class="rooms-section" id="roomsSection">
-        <div class="section-title">
-            <h2>Available Rooms</h2>
-            <p>Select from our premium room collection</p>
-        </div>
-        
-        <div class="filters">
-            <div class="filter-group">
-                <label class="form-label">Filter by Type</label>
-                <div class="filter-tags" id="typeFilters">
-                    <span class="filter-tag active" data-type="all">All Rooms</span>
-                    <span class="filter-tag" data-type="standard">Standard</span>
-                    <span class="filter-tag" data-type="deluxe">Deluxe</span>
-                    <span class="filter-tag" data-type="suite">Suites</span>
-                </div>
-            </div>
-            
-            <div class="filter-group">
-                <label class="form-label">Sort by</label>
-                <select class="form-control" id="sortBy">
-                    <option value="price-low">Price: Low to High</option>
-                    <option value="price-high">Price: High to Low</option>
-                    <option value="popularity">Most Popular</option>
-                    <option value="rating">Highest Rating</option>
-                </select>
-            </div>
-        </div>
-        
-        <div class="room-grid" id="roomGrid">
-            <!-- Room cards will be populated here -->
-        </div>
-        
-        <div class="text-center">
-            <button class="btn btn-secondary" id="loadMoreBtn">
-                <i class="fas fa-sync-alt"></i>
-                Load More Rooms
-            </button>
-        </div>
-    </section>
-
-    <!-- MY BOOKINGS SECTION -->
-    <section class="bookings-section" id="bookingsSection">
-        <div class="bookings-container">
-            <div class="bookings-header">
-                <h3>My Bookings</h3>
-            </div>
-            
-            <div class="bookings-grid" id="bookingsGrid">
-                <!-- Bookings will be populated here -->
-            </div>
-        </div>
-    </section>
-
-    <!-- BOOKING MODAL -->
-    <div class="modal" id="bookingModal">
+    <!-- MODALS -->
+    <!-- Room Details Modal -->
+    <div class="modal" id="roomDetailsModal">
         <div class="modal-content">
             <div class="modal-header">
-                <h3 class="modal-title" id="modalRoomTitle">Book Room</h3>
-                <button class="modal-close" id="closeModal">&times;</button>
+                <h3 class="modal-title">Room Details</h3>
+                <button class="modal-close" id="closeRoomModal">&times;</button>
             </div>
-            
-            <form id="bookingDetailsForm">
-                <div class="form-group">
-                    <label class="form-label">Selected Room</label>
-                    <div class="form-control" style="background: #f8fafc; font-weight: 500;" id="selectedRoomName"></div>
-                </div>
-                
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+            <div id="roomDetailsContent">
+                <!-- Room details will be populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Reservation Modal -->
+    <div class="modal" id="reservationModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">New Reservation</h3>
+                <button class="modal-close" id="closeReservationModal">&times;</button>
+            </div>
+            <form id="reservationForm">
+                <div class="form-row">
                     <div class="form-group">
-                        <label class="form-label">Check-in</label>
-                        <div class="form-control" style="background: #f8fafc;" id="modalCheckinDate"></div>
+                        <label class="form-label">Guest Name</label>
+                        <input type="text" class="form-control" id="reservationGuest" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Check-out</label>
-                        <div class="form-control" style="background: #f8fafc;" id="modalCheckoutDate"></div>
+                        <label class="form-label">Room Number</label>
+                        <select class="form-control" id="reservationRoom" required>
+                            <!-- Rooms will be populated by JS -->
+                        </select>
                     </div>
                 </div>
-                
-                <div class="form-group">
-                    <label class="form-label">Total Nights</label>
-                    <div class="form-control" style="background: #f8fafc;" id="totalNights">Calculating...</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Check-in Date</label>
+                        <input type="date" class="form-control" id="checkinDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Check-out Date</label>
+                        <input type="date" class="form-control" id="checkoutDate" required>
+                    </div>
                 </div>
-                
-                <div class="form-group">
-                    <label class="form-label">Total Price</label>
-                    <div class="form-control" style="background: #f8fafc; font-size: 1.25rem; font-weight: 700;" id="totalPrice"></div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Adults</label>
+                        <input type="number" class="form-control" min="1" value="2">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Children</label>
+                        <input type="number" class="form-control" min="0" value="0">
+                    </div>
                 </div>
-                
-                <div class="form-group">
-                    <label class="form-label">Guest Information</label>
-                    <input type="text" class="form-control mb-1" placeholder="Full Name" required>
-                    <input type="email" class="form-control mb-1" placeholder="Email Address" required>
-                    <input type="tel" class="form-control" placeholder="Phone Number" required>
-                </div>
-                
                 <div class="form-group">
                     <label class="form-label">Special Requests</label>
-                    <textarea class="form-control" rows="3" placeholder="Any special requirements..."></textarea>
+                    <textarea class="form-control" rows="3"></textarea>
                 </div>
-                
-                <div class="form-group">
-                    <label>
-                        <input type="checkbox" required>
-                        I agree to the terms and conditions
-                    </label>
-                </div>
-                
-                <button type="submit" class="btn btn-primary btn-block" id="confirmBookingBtn">
-                    <span class="loading">
-                        <span class="spinner"></span>
-                        Processing...
-                    </span>
-                    <span class="btn-text">
-                        <i class="fas fa-check-circle"></i>
-                        Confirm Booking
-                    </span>
-                </button>
+                <button type="submit" class="btn btn-primary w-100">Create Reservation</button>
             </form>
         </div>
     </div>
 
-    <!-- NOTIFICATION -->
-    <div class="notification" id="notification">
-        <i class="fas fa-check-circle notification-icon"></i>
-        <div>
-            <strong id="notificationTitle">Success</strong>
-            <p id="notificationMessage">Your booking has been confirmed</p>
-        </div>
+    <!-- Alert Toast -->
+    <div class="alert-toast" id="alertToast">
+        <div class="alert-title">Security Alert</div>
+        <div class="alert-message" id="alertMessage">Motion detected in restricted area</div>
+        <div class="alert-time" id="alertTime">14:32:45</div>
     </div>
 
-    <!-- LOADING OVERLAY -->
-    <div class="loading-overlay" id="loadingOverlay">
-        <div class="loading-spinner"></div>
-    </div>
+    <script>
+        // ===== GLOBAL DATA SIMULATION =====
+        const mockData = {
+            rooms: [],
+            reservations: [],
+            guests: [],
+            housekeepingTasks: [],
+            maintenanceTickets: [],
+            posTransactions: [],
+            staff: [],
+            incidents: [],
+            sapIdocs: [],
+            recentActivities: [],
+            securityAlerts: []
+        };
+        
+        // Store API reservations globally
+        let apiReservations = [];
+        let reservationAutoRefresh = null;
 
-  <script src="script.js"></script>
+        // const baseUrl = 'http://localhost:8000';
+        const baseUrl = 'https://backoffice-pms.zyntraz.com';
+
+        // ===== INITIALIZATION =====
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeMockData();
+            setupEventListeners();
+            setupCharts();
+            loadDashboardData();
+            setupRouting();
+            simulateSecurityAlert();
+        });
+
+        // ===== MOCK DATA GENERATION =====
+        function initializeMockData() {
+            // Generate rooms
+            const roomTypes = ['Standard', 'Deluxe', 'Suite', 'Executive Suite'];
+            const roomStatuses = ['vacant', 'occupied', 'dirty', 'maintenance'];
+            
+            for (let floor = 1; floor <= 4; floor++) {
+                for (let roomNum = 1; roomNum <= 27; roomNum++) {
+                    const roomId = floor * 100 + roomNum;
+                    const type = roomTypes[Math.floor(Math.random() * roomTypes.length)];
+                    const status = roomStatuses[Math.floor(Math.random() * roomStatuses.length)];
+                    const rate = type === 'Standard' ? 120 : type === 'Deluxe' ? 180 : type === 'Suite' ? 300 : 450;
+                    
+                    let guest = null;
+                    if (status === 'occupied') {
+                        const guestNames = ['John Smith', 'Maria Garcia', 'David Chen', 'Sarah Johnson', 'Robert Brown'];
+                        guest = guestNames[Math.floor(Math.random() * guestNames.length)];
+                    }
+                    
+                    mockData.rooms.push({
+                        id: roomId,
+                        floor: floor,
+                        type: type,
+                        status: status,
+                        rate: rate,
+                        guest: guest,
+                        lastCleaned: new Date(Date.now() - Math.random() * 86400000 * 3).toISOString().split('T')[0]
+                    });
+                }
+            }
+            
+            // Generate reservations
+            for (let i = 1; i <= 20; i++) {
+                const checkin = new Date();
+                checkin.setDate(checkin.getDate() + Math.floor(Math.random() * 30));
+                const checkout = new Date(checkin);
+                checkout.setDate(checkout.getDate() + Math.floor(Math.random() * 7) + 1);
+                
+                const guests = ['John Smith', 'Maria Garcia', 'David Chen', 'Sarah Johnson', 'Robert Brown'];
+                const statuses = ['Confirmed', 'Checked-in', 'Checked-out', 'Cancelled'];
+                
+                mockData.reservations.push({
+                    id: 'RES' + (1000 + i),
+                    guest: guests[Math.floor(Math.random() * guests.length)],
+                    room: Math.floor(Math.random() * 108) + 101,
+                    checkin: checkin.toISOString().split('T')[0],
+                    checkout: checkout.toISOString().split('T')[0],
+                    status: statuses[Math.floor(Math.random() * statuses.length)],
+                    total: Math.floor(Math.random() * 2000) + 200
+                });
+            }
+            
+            // Generate guests
+            const countries = ['USA', 'UK', 'Germany', 'France', 'Japan', 'Australia', 'Canada'];
+            for (let i = 1; i <= 15; i++) {
+                mockData.guests.push({
+                    id: 'G' + (1000 + i),
+                    name: `Guest ${i}`,
+                    email: `guest${i}@example.com`,
+                    phone: `+1-555-${Math.floor(Math.random() * 900) + 100}-${Math.floor(Math.random() * 9000) + 1000}`,
+                    country: countries[Math.floor(Math.random() * countries.length)],
+                    vip: Math.random() > 0.7,
+                    visits: Math.floor(Math.random() * 20) + 1
+                });
+            }
+            
+            // Generate housekeeping tasks
+            for (let i = 1; i <= 15; i++) {
+                const room = mockData.rooms[Math.floor(Math.random() * mockData.rooms.length)];
+                const cleaners = ['Ana S.', 'Miguel R.', 'Chen L.', 'Sarah K.', 'James P.'];
+                
+                mockData.housekeepingTasks.push({
+                    room: room.id,
+                    status: room.status === 'dirty' ? 'Pending' : room.status === 'occupied' ? 'In Progress' : 'Completed',
+                    cleaner: cleaners[Math.floor(Math.random() * cleaners.length)],
+                    startTime: room.status === 'occupied' ? '09:15' : '--',
+                    finishTime: room.status === 'occupied' ? '--' : '10:30'
+                });
+            }
+            
+            // Generate recent activities
+            const activities = [
+                'New reservation created for Room 205',
+                'Room 312 marked as clean',
+                'POS charge posted to Room 108',
+                'Maintenance ticket created for Room 401',
+                'Guest checked in to Room 215',
+                'Night audit completed successfully',
+                'SAP sync completed',
+                'Security alert: Motion detected in lobby'
+            ];
+            
+            for (let i = 0; i < 8; i++) {
+                const time = new Date();
+                time.setMinutes(time.getMinutes() - i * 15);
+                mockData.recentActivities.push({
+                    activity: activities[i],
+                    time: time.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+                    icon: i % 2 === 0 ? 'check-circle' : 'exclamation-triangle',
+                    color: i % 2 === 0 ? 'success' : 'warning'
+                });
+            }
+            
+            // Generate security alerts
+            const alertTypes = ['Motion detected', 'Intrusion alert', 'Loitering detected', 'Object left behind', 'Restricted area violation'];
+            const locations = ['Lobby', 'Parking Lot', 'Pool Area', 'Main Entrance', 'Kitchen'];
+            
+            for (let i = 0; i < 5; i++) {
+                const time = new Date();
+                time.setMinutes(time.getMinutes() - i * 30);
+                mockData.securityAlerts.push({
+                    type: alertTypes[i],
+                    location: locations[i],
+                    time: time.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+                    risk: i === 0 ? 'High' : i < 3 ? 'Medium' : 'Low'
+                });
+            }
+            
+            // Generate SAP IDOCs
+            for (let i = 1; i <= 10; i++) {
+                const time = new Date();
+                time.setHours(time.getHours() - i);
+                
+                mockData.sapIdocs.push({
+                    id: 'IDOC' + (1000 + i),
+                    direction: i % 2 === 0 ? 'Inbound' : 'Outbound',
+                    status: i % 3 === 0 ? 'Error' : i % 3 === 1 ? 'Processing' : 'Success',
+                    timestamp: time.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+                    reference: i % 2 === 0 ? 'FI Document' : 'MM Order'
+                });
+            }
+        }
+
+        // ===== SETUP EVENT LISTENERS =====
+        function setupEventListeners() {
+            // Sidebar toggle
+            document.getElementById('sidebarToggle').addEventListener('click', function() {
+                document.getElementById('sidebar').classList.toggle('collapsed');
+                this.querySelector('i').classList.toggle('fa-chevron-left');
+                this.querySelector('i').classList.toggle('fa-chevron-right');
+            });
+            
+            // Dark mode toggle
+            document.getElementById('darkModeToggle').addEventListener('click', function() {
+                document.body.classList.toggle('dark-mode');
+                const icon = this.querySelector('i');
+                if (document.body.classList.contains('dark-mode')) {
+                    icon.classList.remove('fa-moon');
+                    icon.classList.add('fa-sun');
+                } else {
+                    icon.classList.remove('fa-sun');
+                    icon.classList.add('fa-moon');
+                }
+            });
+            
+            // Room grid filters
+            document.getElementById('applyFilters').addEventListener('click', function() {
+                loadRoomGrid();
+            });
+            
+            // Refresh reservations button - Manual refresh
+            document.getElementById('refreshReservationsBtn').addEventListener('click', function() {
+                const icon = this.querySelector('i');
+                icon.classList.add('fa-spin');
+                loadReservations(true).then(() => {
+                    setTimeout(() => {
+                        icon.classList.remove('fa-spin');
+                    }, 500);
+                }).catch(() => {
+                    icon.classList.remove('fa-spin');
+                });
+            });
+            
+            // New reservation button
+            document.getElementById('newReservationBtn').addEventListener('click', function() {
+                openReservationModal();
+            });
+            
+            // Add guest button
+            document.getElementById('addGuestBtn').addEventListener('click', function() {
+                Swal.fire({
+                    title: 'Add New Guest',
+                    html: `
+                        <input type="text" id="guestName" class="swal2-input" placeholder="Full Name">
+                        <input type="email" id="guestEmail" class="swal2-input" placeholder="Email">
+                        <input type="tel" id="guestPhone" class="swal2-input" placeholder="Phone">
+                        <input type="text" id="guestCountry" class="swal2-input" placeholder="Country">
+                    `,
+                    confirmButtonText: 'Add Guest',
+                    showCancelButton: true,
+                    preConfirm: () => {
+                        const name = document.getElementById('guestName').value;
+                        const email = document.getElementById('guestEmail').value;
+                        const phone = document.getElementById('guestPhone').value;
+                        const country = document.getElementById('guestCountry').value;
+                        
+                        if (!name || !email || !phone || !country) {
+                            Swal.showValidationMessage('Please fill all fields');
+                            return false;
+                        }
+                        
+                        // Add to mock data
+                        const newId = 'G' + (1000 + mockData.guests.length + 1);
+                        mockData.guests.push({
+                            id: newId,
+                            name: name,
+                            email: email,
+                            phone: phone,
+                            country: country,
+                            vip: false,
+                            visits: 1
+                        });
+                        
+                        // Reload guest list
+                        loadGuestList();
+                        return true;
+                    }
+                });
+            });
+            
+            // Night audit button
+            document.getElementById('runNightAudit').addEventListener('click', function() {
+                Swal.fire({
+                    title: 'Running Night Audit',
+                    text: 'Please wait while we process the night audit...',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                        // Simulate audit process
+                        setTimeout(() => {
+                            Swal.fire({
+                                title: 'Night Audit Complete!',
+                                text: 'All financial transactions have been posted and reconciled.',
+                                icon: 'success',
+                                confirmButtonText: 'OK'
+                            });
+                            
+                            // Update audit report
+                            const report = document.getElementById('auditReport');
+                            report.value += '\n[System] Night audit completed at ' + new Date().toLocaleTimeString();
+                        }, 2000);
+                    }
+                });
+            });
+            
+            // Generate PDF report
+            document.getElementById('generateDailyReport').addEventListener('click', function() {
+                const element = document.getElementById('reportContent');
+                const options = {
+                    margin: 1,
+                    filename: 'daily-report-' + new Date().toISOString().split('T')[0] + '.pdf',
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2 },
+                    jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+                };
+                
+                html2pdf().set(options).from(element).save();
+            });
+            
+            // SAP Actions
+            document.getElementById('syncFinancials').addEventListener('click', function() {
+                Swal.fire({
+                    title: 'Syncing Financials with SAP',
+                    text: 'Please wait...',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                        setTimeout(() => {
+                            Swal.fire('Success!', 'Financial data synchronized with SAP S/4HANA', 'success');
+                        }, 1500);
+                    }
+                });
+            });
+            
+            // Close modals
+            document.getElementById('closeRoomModal').addEventListener('click', function() {
+                document.getElementById('roomDetailsModal').classList.remove('active');
+            });
+            
+            document.getElementById('closeReservationModal').addEventListener('click', function() {
+                document.getElementById('reservationModal').classList.remove('active');
+            });
+            
+            // Sync all channels
+            document.getElementById('syncAllChannels').addEventListener('click', function() {
+                Swal.fire({
+                    title: 'Syncing All Channels',
+                    text: 'Updating availability and rates across all OTAs...',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                        setTimeout(() => {
+                            Swal.fire('Sync Complete!', 'All channels have been updated successfully.', 'success');
+                        }, 2000);
+                    }
+                });
+            });
+            
+            // Fullscreen cameras
+            document.getElementById('fullscreenCameras').addEventListener('click', function() {
+                const elem = document.getElementById('cameraGrid');
+                if (!document.fullscreenElement) {
+                    elem.requestFullscreen().catch(err => {
+                        console.error(`Error attempting to enable full-screen mode: ${err.message}`);
+                    });
+                } else {
+                    document.exitFullscreen();
+                }
+            });
+            
+            // Generate report
+            document.getElementById('generateReport').addEventListener('click', function() {
+                const type = document.getElementById('reportType').value;
+                const range = document.getElementById('dateRange').value;
+                
+                Swal.fire({
+                    title: 'Generating Report',
+                    html: `Creating <strong>${type}</strong> for <strong>${range}</strong>...`,
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                        setTimeout(() => {
+                            Swal.fire({
+                                title: 'Report Generated!',
+                                text: 'Your report has been created successfully.',
+                                icon: 'success',
+                                confirmButtonText: 'Download'
+                            });
+                        }, 2000);
+                    }
+                });
+            });
+            
+            // Date range selector
+            document.getElementById('dateRange').addEventListener('change', function() {
+                const customRange = document.getElementById('customDateRange');
+                if (this.value === 'Custom Range') {
+                    customRange.style.display = 'block';
+                } else {
+                    customRange.style.display = 'none';
+                }
+            });
+        }
+
+        // ===== ROUTING =====
+        function setupRouting() {
+            // Handle sidebar navigation
+            const navLinks = document.querySelectorAll('.nav-link');
+            navLinks.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    
+                    // Get target section
+                    const targetId = this.getAttribute('href').substring(1);
+                    
+                    // Update active nav link
+                    navLinks.forEach(l => l.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Update page title
+                    const pageTitle = document.getElementById('pageTitle');
+                    pageTitle.textContent = this.querySelector('.nav-text').textContent;
+                    
+                    // Hide all sections
+                    document.querySelectorAll('.section').forEach(section => {
+                        section.classList.remove('active');
+                    });
+                    
+                    // Stop reservation auto-refresh when leaving reservations section
+                    if (reservationAutoRefresh) {
+                        console.log('Stopping auto-refresh (navigating away from reservations)');
+                        clearInterval(reservationAutoRefresh);
+                        reservationAutoRefresh = null;
+                    }
+                    
+                    // Show target section
+                    document.getElementById(targetId).classList.add('active');
+                    
+                    // Load section-specific data
+                    loadSectionData(targetId);
+                });
+            });
+            
+            // Handle browser back/forward
+            window.addEventListener('hashchange', function() {
+                const hash = window.location.hash.substring(1) || 'dashboard';
+                const targetLink = document.querySelector(`.nav-link[href="#${hash}"]`);
+                if (targetLink) {
+                    targetLink.click();
+                }
+            });
+        }
+
+        // ===== SECTION DATA LOADING =====
+        function loadSectionData(sectionId) {
+            switch(sectionId) {
+                case 'dashboard':
+                    loadDashboardData();
+                    break;
+                case 'room-rack':
+                    loadRoomGrid();
+                    break;
+                case 'reservations':
+                    loadReservations(true);
+                    // Start auto-refresh for reservations every 2 seconds
+                    if (!reservationAutoRefresh) {
+                        console.log('Starting auto-refresh for reservations (every 2 seconds)');
+                        reservationAutoRefresh = setInterval(() => {
+                            console.log('Auto-refresh tick:', new Date().toLocaleTimeString());
+                            loadReservations(false);
+                        }, 2000);
+                    }
+                    break;
+                case 'guest-crm':
+                    loadGuestList();
+                    loadGuestDemographicsChart();
+                    break;
+                case 'housekeeping':
+                    loadHousekeepingTasks();
+                    loadHKPerformanceChart();
+                    break;
+                case 'maintenance':
+                    loadMaintenanceTickets();
+                    loadMaintenanceStatsChart();
+                    break;
+                case 'banquet-events':
+                    loadUpcomingEvents();
+                    break;
+                case 'laundry':
+                    loadLaundryOrders();
+                    break;
+                case 'pos-outlets':
+                    loadPOSTransactions();
+                    break;
+                case 'sap-integration':
+                    loadSAPIDocs();
+                    break;
+                case 'channel-manager':
+                    loadOTAList();
+                    loadChannelPerformanceChart();
+                    break;
+                case 'staff-management':
+                    loadStaffList();
+                    loadStaffPerformanceChart();
+                    break;
+                case 'reports-analytics':
+                    loadRecentReports();
+                    break;
+                case 'security-monitoring':
+                    loadCameraGrid();
+                    loadIncidents();
+                    break;
+            }
+        }
+
+        // ===== DASHBOARD =====
+        function loadDashboardData() {
+            // Load recent activity
+            const activityTbody = document.getElementById('recentActivity');
+            activityTbody.innerHTML = '';
+            
+            mockData.recentActivities.forEach(activity => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><i class="fas fa-${activity.icon} text-${activity.color}"></i></td>
+                    <td>${activity.activity}</td>
+                    <td class="text-right">${activity.time}</td>
+                `;
+                activityTbody.appendChild(row);
+            });
+            
+            // Load security alerts
+            const alertsTbody = document.getElementById('securityAlerts');
+            alertsTbody.innerHTML = '';
+            
+            mockData.securityAlerts.forEach(alert => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><span class="badge badge-${alert.risk === 'High' ? 'danger' : alert.risk === 'Medium' ? 'warning' : 'info'}">${alert.risk}</span></td>
+                    <td>${alert.type}</td>
+                    <td>${alert.location}</td>
+                    <td class="text-right">${alert.time}</td>
+                `;
+                alertsTbody.appendChild(row);
+            });
+            
+            // Load arrivals/departures
+            loadArrivalsDepartures();
+        }
+        
+        function loadArrivalsDepartures() {
+            const arrivalsTbody = document.getElementById('todaysArrivals');
+            const departuresTbody = document.getElementById('todaysDepartures');
+            
+            arrivalsTbody.innerHTML = '';
+            departuresTbody.innerHTML = '';
+            
+            // Simulate arrivals and departures
+            const arrivals = [
+                { room: '215', guest: 'John Smith', time: '14:00', status: 'Confirmed' },
+                { room: '312', guest: 'Maria Garcia', time: '15:30', status: 'Confirmed' },
+                { room: '108', guest: 'David Chen', time: '16:00', status: 'Checked-in' },
+                { room: '401', guest: 'Sarah Johnson', time: '18:00', status: 'Pending' }
+            ];
+            
+            const departures = [
+                { room: '205', guest: 'Robert Brown', time: '11:00', status: 'Checked-out' },
+                { room: '309', guest: 'Emma Wilson', time: '12:00', status: 'Pending' },
+                { room: '127', guest: 'James Miller', time: '12:30', status: 'Checked-out' },
+                { room: '218', guest: 'Lisa Taylor', time: '13:00', status: 'Confirmed' }
+            ];
+            
+            arrivals.forEach(arrival => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${arrival.room}</td>
+                    <td>${arrival.guest}</td>
+                    <td>${arrival.time}</td>
+                    <td><span class="badge badge-${arrival.status === 'Checked-in' ? 'success' : 'warning'}">${arrival.status}</span></td>
+                `;
+                arrivalsTbody.appendChild(row);
+            });
+            
+            departures.forEach(departure => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${departure.room}</td>
+                    <td>${departure.guest}</td>
+                    <td>${departure.time}</td>
+                    <td><span class="badge badge-${departure.status === 'Checked-out' ? 'success' : 'warning'}">${departure.status}</span></td>
+                `;
+                departuresTbody.appendChild(row);
+            });
+        }
+
+        // ===== ROOM RACK =====
+        function loadRoomGrid() {
+            const roomGrid = document.getElementById('roomGrid');
+            roomGrid.innerHTML = '';
+            
+            const floorFilter = document.getElementById('floorFilter').value;
+            const typeFilter = document.getElementById('typeFilter').value;
+            const statusFilter = document.getElementById('statusFilter').value;
+            
+            // Filter rooms
+            const filteredRooms = mockData.rooms.filter(room => {
+                if (floorFilter !== 'all' && room.floor.toString() !== floorFilter) return false;
+                if (typeFilter !== 'all' && room.type !== typeFilter) return false;
+                if (statusFilter !== 'all' && room.status !== statusFilter) return false;
+                return true;
+            });
+            
+            // Display rooms
+            filteredRooms.forEach(room => {
+                const roomCard = document.createElement('div');
+                roomCard.className = `room-card room-${room.status}`;
+                roomCard.innerHTML = `
+                    <div class="room-number">${room.id}</div>
+                    <div class="room-type">${room.type}</div>
+                    <div class="room-status room-${room.status}">${room.status.charAt(0).toUpperCase() + room.status.slice(1)}</div>
+                    ${room.guest ? `<div class="room-guest">${room.guest}</div>` : ''}
+                `;
+                
+                roomCard.addEventListener('click', () => openRoomDetails(room));
+                roomGrid.appendChild(roomCard);
+            });
+        }
+        
+        function openRoomDetails(room) {
+            const modal = document.getElementById('roomDetailsModal');
+            const content = document.getElementById('roomDetailsContent');
+            
+            content.innerHTML = `
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Room Number</label>
+                        <div class="form-control">${room.id}</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Floor</label>
+                        <div class="form-control">Floor ${room.floor}</div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Room Type</label>
+                        <div class="form-control">${room.type}</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Status</label>
+                        <div class="form-control"><span class="badge room-${room.status}">${room.status.charAt(0).toUpperCase() + room.status.slice(1)}</span></div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Daily Rate</label>
+                        <div class="form-control">$${room.rate}</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Last Cleaned</label>
+                        <div class="form-control">${room.lastCleaned}</div>
+                    </div>
+                </div>
+                ${room.guest ? `
+                <div class="form-group">
+                    <label class="form-label">Current Guest</label>
+                    <div class="form-control">${room.guest}</div>
+                </div>
+                ` : ''}
+                <div class="form-group mt-20">
+                    <button class="btn btn-primary w-100" id="changeRoomStatus">Change Status</button>
+                </div>
+            `;
+            
+            modal.classList.add('active');
+            
+            // Add event listener to change status button
+            document.getElementById('changeRoomStatus').addEventListener('click', function() {
+                Swal.fire({
+                    title: 'Change Room Status',
+                    input: 'select',
+                    inputOptions: {
+                        'vacant': 'Vacant',
+                        'occupied': 'Occupied',
+                        'dirty': 'Dirty',
+                        'maintenance': 'Maintenance'
+                    },
+                    inputValue: room.status,
+                    showCancelButton: true,
+                    confirmButtonText: 'Update Status'
+                }).then(result => {
+                    if (result.isConfirmed) {
+                        room.status = result.value;
+                        Swal.fire('Updated!', 'Room status has been changed.', 'success');
+                        modal.classList.remove('active');
+                        loadRoomGrid();
+                        
+                        // Update housekeeping tasks if status changed to dirty
+                        if (result.value === 'dirty') {
+                            mockData.housekeepingTasks.push({
+                                room: room.id,
+                                status: 'Pending',
+                                cleaner: 'Not assigned',
+                                startTime: '--',
+                                finishTime: '--'
+                            });
+                        }
+                    }
+                });
+            });
+        }
+
+        // ===== RESERVATIONS =====
+        let reservationSearchInitialized = false;
+        
+        async function loadReservations(showLoading = true) {
+            const tbody = document.getElementById('reservationList');
+            
+            if (showLoading) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center;">Loading reservations...</td></tr>';
+            }
+            
+            try {
+                const response = await fetch(`${baseUrl}/api/reservations`);
+                const result = await response.json();
+                
+                console.log('Reservations loaded:', new Date().toLocaleTimeString(), 'Count:', result.count);
+                
+                tbody.innerHTML = '';
+                
+                // Store reservations globally
+                apiReservations = result.data || [];
+                
+                if (result.success && result.data && result.data.length > 0) {
+                    result.data.forEach(reservation => {
+                        const row = document.createElement('tr');
+                        
+                        // Map status to badge color
+                        let statusBadge = 'info';
+                        const status = reservation.status.toLowerCase();
+                        if (status === 'confirmed') statusBadge = 'warning';
+                        else if (status === 'checked-in' || status === 'checkedin') statusBadge = 'success';
+                        else if (status === 'checked-out' || status === 'checkedout') statusBadge = 'info';
+                        else if (status === 'cancelled') statusBadge = 'danger';
+                        
+                        row.innerHTML = `
+                            <td>${reservation.id.slice(-5)}</td>
+                            <td>
+                                <div><strong>${reservation.guest_name}</strong></div>
+                                <small>${reservation.guest_email}</small><br>
+                                <small>${reservation.guest_phone}</small>
+                            </td>
+                            <td>
+                                <div>${reservation.room_name}</div>
+                                <small>Room #${reservation.room_num}</small>
+                            </td>
+                            <td>${reservation.checkin}</td>
+                            <td>${reservation.checkout}<br><small>${reservation.nights} night(s)</small></td>
+                            <td><span class="badge badge-${statusBadge}">${reservation.status}</span></td>
+                            <td>$${reservation.total}</td>
+                            <td class="actions">
+                                <button class="btn btn-sm btn-outline" onclick="viewReservation('${reservation.id}')" title="View Details"><i class="fas fa-eye"></i></button>
+                                <button class="btn btn-sm btn-outline" onclick="editReservation('${reservation.id}')" title="Edit Reservation"><i class="fas fa-edit"></i></button>
+                                <button class="btn btn-sm btn-outline" onclick="assignRoom('${reservation.id}')" title="Assign Room"><i class="fas fa-bed"></i></button>
+                            </td>
+                        `;
+                        tbody.appendChild(row);
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="8" style="text-align: center;">No reservations found</td></tr>';
+                }
+                
+                // Setup search only once
+                if (!reservationSearchInitialized) {
+                    const searchInput = document.getElementById('reservationSearch');
+                    searchInput.addEventListener('input', function(e) {
+                        const searchTerm = e.target.value.toLowerCase();
+                        const rows = tbody.querySelectorAll('tr');
+                        
+                        rows.forEach(row => {
+                            const text = row.textContent.toLowerCase();
+                            row.style.display = text.includes(searchTerm) ? '' : 'none';
+                        });
+                    });
+                    reservationSearchInitialized = true;
+                }
+                
+            } catch (error) {
+                console.error('Error loading reservations:', error);
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: red;">Error loading reservations. Please check if the API is running.</td></tr>';
+            }
+        }
+        
+        function openReservationModal() {
+            const modal = document.getElementById('reservationModal');
+            const roomSelect = document.getElementById('reservationRoom');
+            
+            // Populate room options (only vacant rooms)
+            roomSelect.innerHTML = '';
+            mockData.rooms.filter(room => room.status === 'vacant').forEach(room => {
+                const option = document.createElement('option');
+                option.value = room.id;
+                option.textContent = `${room.id} - ${room.type} ($${room.rate}/night)`;
+                roomSelect.appendChild(option);
+            });
+            
+            // Set default dates
+            const today = new Date().toISOString().split('T')[0];
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            
+            document.getElementById('checkinDate').value = today;
+            document.getElementById('checkoutDate').value = tomorrow.toISOString().split('T')[0];
+            
+            modal.classList.add('active');
+            
+            // Handle form submission
+            document.getElementById('reservationForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const guest = document.getElementById('reservationGuest').value;
+                const room = document.getElementById('reservationRoom').value;
+                const checkin = document.getElementById('checkinDate').value;
+                const checkout = document.getElementById('checkoutDate').value;
+                
+                // Create new reservation
+                const newId = 'RES' + (1000 + mockData.reservations.length + 1);
+                const roomData = mockData.rooms.find(r => r.id == room);
+                
+                mockData.reservations.push({
+                    id: newId,
+                    guest: guest,
+                    room: room,
+                    checkin: checkin,
+                    checkout: checkout,
+                    status: 'Confirmed',
+                    total: roomData.rate * Math.ceil((new Date(checkout) - new Date(checkin)) / (1000 * 60 * 60 * 24))
+                });
+                
+                // Update room status
+                roomData.status = 'occupied';
+                roomData.guest = guest;
+                
+                Swal.fire('Success!', 'Reservation created successfully.', 'success');
+                modal.classList.remove('active');
+                loadReservations();
+                loadRoomGrid();
+            });
+        }
+        
+        function viewReservation(reservationId) {
+            const reservation = apiReservations.find(r => r.id === reservationId);
+            
+            if (!reservation) {
+                Swal.fire('Error', 'Reservation not found', 'error');
+                return;
+            }
+            
+            Swal.fire({
+                title: 'Reservation Details',
+                html: `
+                    <table style="width: 100%; margin: 1rem 0; text-align: left;">
+                        <tr><td><strong>Booking ID:</strong></td><td>${reservation.id}</td></tr>
+                        <tr><td><strong>Unique ID:</strong></td><td>${reservation.unique_id}</td></tr>
+                        <tr><td><strong>Guest Name:</strong></td><td>${reservation.guest_name}</td></tr>
+                        <tr><td><strong>Email:</strong></td><td>${reservation.guest_email}</td></tr>
+                        <tr><td><strong>Phone:</strong></td><td>${reservation.guest_phone}</td></tr>
+                        <tr><td><strong>Room:</strong></td><td>${reservation.room_name} - Room #${reservation.room_num}</td></tr>
+                        <tr><td><strong>Check-in:</strong></td><td>${reservation.checkin}</td></tr>
+                        <tr><td><strong>Check-out:</strong></td><td>${reservation.checkout}</td></tr>
+                        <tr><td><strong>Nights:</strong></td><td>${reservation.nights}</td></tr>
+                        <tr><td><strong>Guests:</strong></td><td>${reservation.guests}</td></tr>
+                        <tr><td><strong>Status:</strong></td><td><span style="color: ${reservation.status === 'confirmed' ? '#ff9800' : reservation.status === 'cancelled' ? '#f44336' : '#4caf50'}">${reservation.status.toUpperCase()}</span></td></tr>
+                        <tr><td><strong>Total:</strong></td><td><strong>$${reservation.total}</strong></td></tr>
+                        <tr><td><strong>Booking Date:</strong></td><td>${reservation.booking_date}</td></tr>
+                        ${reservation.special_requests ? `<tr><td><strong>Special Requests:</strong></td><td>${reservation.special_requests}</td></tr>` : ''}
+                    </table>
+                `,
+                confirmButtonText: 'Close',
+                width: '600px'
+            });
+        }
+        
+        async function editReservation(reservationId) {
+            const reservation = apiReservations.find(r => r.id === reservationId);
+            
+            if (!reservation) {
+                Swal.fire('Error', 'Reservation not found', 'error');
+                return;
+            }
+            
+            const { value: formValues } = await Swal.fire({
+                title: `Edit Reservation - ${reservationId}`,
+                html: `
+                    <div style="text-align: left; max-height: 500px; overflow-y: auto;">
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Guest Name</label>
+                            <input id="edit_guest_name" class="swal2-input" style="width: 90%; margin: 0;" value="${reservation.guest_name}" placeholder="Guest Name">
+                        </div>
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Guest Email</label>
+                            <input id="edit_guest_email" type="email" class="swal2-input" style="width: 90%; margin: 0;" value="${reservation.guest_email}" placeholder="Email">
+                        </div>
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Guest Phone</label>
+                            <input id="edit_guest_phone" class="swal2-input" style="width: 90%; margin: 0;" value="${reservation.guest_phone}" placeholder="Phone">
+                        </div>
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Room ID</label>
+                            <input id="edit_room_id" type="number" class="swal2-input" style="width: 90%; margin: 0;" value="${reservation.room_id}" placeholder="Room ID">
+                        </div>
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Room Name</label>
+                            <input id="edit_room_name" class="swal2-input" style="width: 90%; margin: 0;" value="${reservation.room_name}" placeholder="Room Name">
+                        </div>
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Room Number</label>
+                            <input id="edit_room_num" type="number" class="swal2-input" style="width: 90%; margin: 0;" value="${reservation.room_num}" placeholder="Room Number" min="0" max="200">
+                        </div>
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Check-in Date</label>
+                            <input id="edit_checkin" type="date" class="swal2-input" style="width: 90%; margin: 0;" value="${reservation.checkin}">
+                        </div>
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Check-out Date</label>
+                            <input id="edit_checkout" type="date" class="swal2-input" style="width: 90%; margin: 0;" value="${reservation.checkout}">
+                        </div>
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Nights</label>
+                            <input id="edit_nights" type="number" class="swal2-input" style="width: 90%; margin: 0;" value="${reservation.nights}" placeholder="Nights" min="1">
+                        </div>
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Guests</label>
+                            <input id="edit_guests" type="number" class="swal2-input" style="width: 90%; margin: 0;" value="${reservation.guests}" placeholder="Number of Guests" min="1">
+                        </div>
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Total ($)</label>
+                            <input id="edit_total" type="number" step="0.01" class="swal2-input" style="width: 90%; margin: 0;" value="${reservation.total}" placeholder="Total Amount" min="0">
+                        </div>
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Status</label>
+                            <select id="edit_status" class="swal2-input" style="width: 90%; margin: 0;">
+                                <option value="confirmed" ${reservation.status === 'confirmed' ? 'selected' : ''}>Confirmed</option>
+                                <option value="cancelled" ${reservation.status === 'cancelled' ? 'selected' : ''}>Cancelled</option>
+                                <option value="completed" ${reservation.status === 'completed' ? 'selected' : ''}>Completed</option>
+                            </select>
+                        </div>
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Special Requests</label>
+                            <textarea id="edit_special_requests" class="swal2-textarea" style="width: 90%; margin: 0;" placeholder="Special Requests">${reservation.special_requests || ''}</textarea>
+                        </div>
+                    </div>
+                `,
+                width: '600px',
+                showCancelButton: true,
+                confirmButtonText: 'Update Reservation',
+                cancelButtonText: 'Cancel',
+                focusConfirm: false,
+                preConfirm: () => {
+                    return {
+                        guest_name: document.getElementById('edit_guest_name').value,
+                        guest_email: document.getElementById('edit_guest_email').value,
+                        guest_phone: document.getElementById('edit_guest_phone').value,
+                        room_id: parseInt(document.getElementById('edit_room_id').value),
+                        room_name: document.getElementById('edit_room_name').value,
+                        room_num: parseInt(document.getElementById('edit_room_num').value),
+                        checkin: document.getElementById('edit_checkin').value,
+                        checkout: document.getElementById('edit_checkout').value,
+                        nights: parseInt(document.getElementById('edit_nights').value),
+                        guests: parseInt(document.getElementById('edit_guests').value),
+                        total: parseFloat(document.getElementById('edit_total').value),
+                        status: document.getElementById('edit_status').value,
+                        special_requests: document.getElementById('edit_special_requests').value
+                    }
+                }
+            });
+
+            if (formValues) {
+                await updateReservation(reservationId, formValues);
+            }
+        }
+        
+        async function updateReservation(reservationId, data) {
+            try {
+                // Show loading
+                Swal.fire({
+                    title: 'Updating...',
+                    text: 'Please wait while we update the reservation',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+                
+                // Prepare request body
+                const requestBody = {
+                    room_id: data.room_id,
+                    room_name: data.room_name,
+                    room_num: data.room_num,
+                    checkin: data.checkin,
+                    checkout: data.checkout,
+                    nights: data.nights,
+                    guests: data.guests,
+                    total: data.total,
+                    guest_info: {
+                        name: data.guest_name,
+                        email: data.guest_email,
+                        phone: data.guest_phone
+                    },
+                    special_requests: data.special_requests,
+                    status: data.status
+                };
+                
+                console.log('Updating reservation:', reservationId, requestBody);
+                
+                // Call PUT API
+                const response = await fetch(`${baseUrl}/api/reservations/${reservationId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Success!',
+                        text: result.message || 'Reservation updated successfully',
+                        timer: 2000
+                    });
+                    
+                    // Reload reservations to show updated data
+                    loadReservations(false);
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: result.message || 'Failed to update reservation'
+                    });
+                }
+                
+            } catch (error) {
+                console.error('Error updating reservation:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Failed to update reservation. Please check if the API is running.'
+                });
+            }
+        }
+        
+        function assignRoom(reservationId) {
+            const reservation = mockData.reservations.find(r => r.id === reservationId);
+            Swal.fire({
+                title: 'Assign Room',
+                text: `Assign a room for reservation ${reservationId}`,
+                input: 'select',
+                inputOptions: mockData.rooms
+                    .filter(room => room.status === 'vacant')
+                    .reduce((options, room) => {
+                        options[room.id] = `${room.id} - ${room.type}`;
+                        return options;
+                    }, {}),
+                showCancelButton: true,
+                confirmButtonText: 'Assign'
+            }).then(result => {
+                if (result.isConfirmed) {
+                    reservation.room = result.value;
+                    
+                    // Update room status
+                    const room = mockData.rooms.find(r => r.id == result.value);
+                    room.status = 'occupied';
+                    room.guest = reservation.guest;
+                    
+                    Swal.fire('Assigned!', `Room ${result.value} assigned to reservation.`, 'success');
+                    loadReservations();
+                    loadRoomGrid();
+                }
+            });
+        }
+
+        // ===== GUEST CRM =====
+        function loadGuestList() {
+            const tbody = document.getElementById('guestList');
+            tbody.innerHTML = '';
+            
+            mockData.guests.forEach(guest => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${guest.id}</td>
+                    <td>${guest.name}</td>
+                    <td>${guest.email}</td>
+                    <td>${guest.phone}</td>
+                    <td>${guest.country}</td>
+                    <td>${guest.vip ? '<span class="badge badge-warning">VIP</span>' : ''}</td>
+                    <td class="actions">
+                        <button class="btn btn-sm btn-outline" onclick="editGuest('${guest.id}')"><i class="fas fa-edit"></i></button>
+                        <button class="btn btn-sm btn-outline" onclick="viewGuestDetails('${guest.id}')"><i class="fas fa-eye"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        function editGuest(guestId) {
+            const guest = mockData.guests.find(g => g.id === guestId);
+            Swal.fire({
+                title: 'Edit Guest',
+                html: `
+                    <input type="text" id="editGuestName" class="swal2-input" placeholder="Full Name" value="${guest.name}">
+                    <input type="email" id="editGuestEmail" class="swal2-input" placeholder="Email" value="${guest.email}">
+                    <input type="tel" id="editGuestPhone" class="swal2-input" placeholder="Phone" value="${guest.phone}">
+                    <input type="text" id="editGuestCountry" class="swal2-input" placeholder="Country" value="${guest.country}">
+                    <div style="text-align: left; margin-top: 10px;">
+                        <label><input type="checkbox" id="editGuestVIP" ${guest.vip ? 'checked' : ''}> VIP Guest</label>
+                    </div>
+                `,
+                confirmButtonText: 'Update',
+                showCancelButton: true,
+                preConfirm: () => {
+                    guest.name = document.getElementById('editGuestName').value;
+                    guest.email = document.getElementById('editGuestEmail').value;
+                    guest.phone = document.getElementById('editGuestPhone').value;
+                    guest.country = document.getElementById('editGuestCountry').value;
+                    guest.vip = document.getElementById('editGuestVIP').checked;
+                    
+                    loadGuestList();
+                    return true;
+                }
+            });
+        }
+        
+        function viewGuestDetails(guestId) {
+            const guest = mockData.guests.find(g => g.id === guestId);
+            Swal.fire({
+                title: 'Guest Details',
+                html: `
+                    <div style="text-align: left; margin: 1rem 0;">
+                        <p><strong>ID:</strong> ${guest.id}</p>
+                        <p><strong>Name:</strong> ${guest.name}</p>
+                        <p><strong>Email:</strong> ${guest.email}</p>
+                        <p><strong>Phone:</strong> ${guest.phone}</p>
+                        <p><strong>Country:</strong> ${guest.country}</p>
+                        <p><strong>VIP Status:</strong> ${guest.vip ? 'Yes' : 'No'}</p>
+                        <p><strong>Total Visits:</strong> ${guest.visits}</p>
+                    </div>
+                `,
+                confirmButtonText: 'Close'
+            });
+        }
+
+        // ===== HOUSEKEEPING =====
+        function loadHousekeepingTasks() {
+            const tbody = document.getElementById('housekeepingTasks');
+            tbody.innerHTML = '';
+            
+            mockData.housekeepingTasks.forEach(task => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${task.room}</td>
+                    <td><span class="badge badge-${task.status === 'Completed' ? 'success' : task.status === 'In Progress' ? 'warning' : 'danger'}">${task.status}</span></td>
+                    <td>${task.cleaner}</td>
+                    <td>${task.startTime}</td>
+                    <td>${task.finishTime}</td>
+                    <td class="actions">
+                        <button class="btn btn-sm btn-outline" onclick="updateTaskStatus('${task.room}')"><i class="fas fa-edit"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        function updateTaskStatus(roomId) {
+            const task = mockData.housekeepingTasks.find(t => t.room == roomId);
+            Swal.fire({
+                title: 'Update Task Status',
+                input: 'select',
+                inputOptions: {
+                    'Pending': 'Pending',
+                    'In Progress': 'In Progress',
+                    'Completed': 'Completed'
+                },
+                inputValue: task.status,
+                showCancelButton: true,
+                confirmButtonText: 'Update'
+            }).then(result => {
+                if (result.isConfirmed) {
+                    task.status = result.value;
+                    
+                    if (result.value === 'Completed') {
+                        task.finishTime = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                        
+                        // Update room status to vacant
+                        const room = mockData.rooms.find(r => r.id == roomId);
+                        if (room) {
+                            room.status = 'vacant';
+                            room.lastCleaned = new Date().toISOString().split('T')[0];
+                        }
+                    }
+                    
+                    Swal.fire('Updated!', 'Task status has been updated.', 'success');
+                    loadHousekeepingTasks();
+                    loadRoomGrid();
+                }
+            });
+        }
+
+        // ===== MAINTENANCE =====
+        function loadMaintenanceTickets() {
+            const tbody = document.getElementById('maintenanceTickets');
+            tbody.innerHTML = '';
+            
+            // Generate some maintenance tickets
+            const tickets = [
+                { id: 'MT001', room: '401', issue: 'AC not working', priority: 'High', reported: '2023-10-25', status: 'Open' },
+                { id: 'MT002', room: '215', issue: 'Leaking faucet', priority: 'Medium', reported: '2023-10-24', status: 'In Progress' },
+                { id: 'MT003', area: 'Lobby', issue: 'Broken light fixture', priority: 'Low', reported: '2023-10-23', status: 'Completed' },
+                { id: 'MT004', room: '108', issue: 'TV remote not working', priority: 'Low', reported: '2023-10-26', status: 'Open' },
+                { id: 'MT005', area: 'Pool', issue: 'Filter maintenance', priority: 'Medium', reported: '2023-10-22', status: 'In Progress' }
+            ];
+            
+            tickets.forEach(ticket => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${ticket.id}</td>
+                    <td>${ticket.room || ticket.area}</td>
+                    <td>${ticket.issue}</td>
+                    <td><span class="badge badge-${ticket.priority === 'High' ? 'danger' : ticket.priority === 'Medium' ? 'warning' : 'info'}">${ticket.priority}</span></td>
+                    <td>${ticket.reported}</td>
+                    <td><span class="badge badge-${ticket.status === 'Completed' ? 'success' : ticket.status === 'In Progress' ? 'warning' : 'danger'}">${ticket.status}</span></td>
+                    <td class="actions">
+                        <button class="btn btn-sm btn-outline"><i class="fas fa-eye"></i></button>
+                        <button class="btn btn-sm btn-outline"><i class="fas fa-edit"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+            
+            // Setup new maintenance button
+            document.getElementById('newMaintenanceBtn').addEventListener('click', function() {
+                Swal.fire({
+                    title: 'Create Maintenance Ticket',
+                    html: `
+                        <input type="text" id="ticketRoom" class="swal2-input" placeholder="Room/Area">
+                        <input type="text" id="ticketIssue" class="swal2-input" placeholder="Issue Description">
+                        <select id="ticketPriority" class="swal2-input">
+                            <option value="Low">Low Priority</option>
+                            <option value="Medium">Medium Priority</option>
+                            <option value="High">High Priority</option>
+                        </select>
+                    `,
+                    confirmButtonText: 'Create Ticket',
+                    showCancelButton: true,
+                    preConfirm: () => {
+                        const room = document.getElementById('ticketRoom').value;
+                        const issue = document.getElementById('ticketIssue').value;
+                        const priority = document.getElementById('ticketPriority').value;
+                        
+                        if (!room || !issue) {
+                            Swal.showValidationMessage('Please fill all fields');
+                            return false;
+                        }
+                        
+                        // Add to tickets
+                        const newId = 'MT' + (tickets.length + 1).toString().padStart(3, '0');
+                        tickets.push({
+                            id: newId,
+                            room: room,
+                            issue: issue,
+                            priority: priority,
+                            reported: new Date().toISOString().split('T')[0],
+                            status: 'Open'
+                        });
+                        
+                        // If it's a room, set status to maintenance
+                        if (room.match(/^\d+$/)) {
+                            const roomObj = mockData.rooms.find(r => r.id == room);
+                            if (roomObj) {
+                                roomObj.status = 'maintenance';
+                            }
+                        }
+                        
+                        loadMaintenanceTickets();
+                        loadRoomGrid();
+                        return true;
+                    }
+                });
+            });
+        }
+
+        // ===== BANQUET & EVENTS =====
+        function loadUpcomingEvents() {
+            const tbody = document.getElementById('upcomingEvents');
+            tbody.innerHTML = '';
+            
+            const events = [
+                { name: 'Smith Wedding', type: 'Wedding', date: '2023-10-28', guests: 150, status: 'Confirmed' },
+                { name: 'Tech Conference', type: 'Conference', date: '2023-11-05', guests: 300, status: 'Confirmed' },
+                { name: 'Annual Gala', type: 'Banquet', date: '2023-11-12', guests: 200, status: 'Pending' },
+                { name: 'Board Meeting', type: 'Meeting', date: '2023-10-27', guests: 25, status: 'Confirmed' },
+                { name: 'Birthday Party', type: 'Party', date: '2023-11-02', guests: 50, status: 'Confirmed' }
+            ];
+            
+            events.forEach(event => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${event.name}</td>
+                    <td>${event.type}</td>
+                    <td>${event.date}</td>
+                    <td>${event.guests}</td>
+                    <td><span class="badge badge-${event.status === 'Confirmed' ? 'success' : 'warning'}">${event.status}</span></td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // ===== LAUNDRY =====
+        function loadLaundryOrders() {
+            const tbody = document.getElementById('laundryOrders');
+            tbody.innerHTML = '';
+            
+            const orders = [
+                { id: 'LO001', room: '215', items: '3 Shirts, 2 Pants', status: 'Completed', created: '2023-10-26 09:30' },
+                { id: 'LO002', room: '312', items: '5 Towels, 2 Bed Sheets', status: 'In Progress', created: '2023-10-26 10:15' },
+                { id: 'LO003', room: '108', items: '4 Shirts, 1 Pant', status: 'Pending', created: '2023-10-26 11:00' },
+                { id: 'LO004', room: '401', items: '2 Bed Sheets', status: 'Completed', created: '2023-10-25 14:20' },
+                { id: 'LO005', room: '205', items: '6 Towels', status: 'In Progress', created: '2023-10-26 08:45' }
+            ];
+            
+            orders.forEach(order => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${order.id}</td>
+                    <td>${order.room}</td>
+                    <td>${order.items}</td>
+                    <td><span class="badge badge-${order.status === 'Completed' ? 'success' : order.status === 'In Progress' ? 'warning' : 'danger'}">${order.status}</span></td>
+                    <td>${order.created}</td>
+                    <td class="actions">
+                        <button class="btn btn-sm btn-outline"><i class="fas fa-eye"></i></button>
+                        <button class="btn btn-sm btn-outline"><i class="fas fa-edit"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // ===== POS & OUTLETS =====
+        function loadPOSTransactions() {
+            const tbody = document.getElementById('posTransactions');
+            tbody.innerHTML = '';
+            
+            const transactions = [
+                { id: 'POS001', room: '215', outlet: 'Restaurant', amount: '$85.50', time: '14:30', status: 'Posted' },
+                { id: 'POS002', room: '312', outlet: 'Bar', amount: '$42.75', time: '15:45', status: 'Posted' },
+                { id: 'POS003', room: '108', outlet: 'Room Service', amount: '$120.00', time: '19:20', status: 'Posted' },
+                { id: 'POS004', room: '401', outlet: 'Spa', amount: '$225.00', time: '11:15', status: 'Pending' },
+                { id: 'POS005', room: '205', outlet: 'Gift Shop', amount: '$35.25', time: '16:50', status: 'Posted' }
+            ];
+            
+            transactions.forEach(trans => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${trans.id}</td>
+                    <td>${trans.room}</td>
+                    <td>${trans.outlet}</td>
+                    <td>${trans.amount}</td>
+                    <td>${trans.time}</td>
+                    <td><span class="badge badge-${trans.status === 'Posted' ? 'success' : 'warning'}">${trans.status}</span></td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // ===== SAP INTEGRATION =====
+        function loadSAPIDocs() {
+            const tbody = document.getElementById('idocMonitor');
+            tbody.innerHTML = '';
+            
+            mockData.sapIdocs.forEach(idoc => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${idoc.id}</td>
+                    <td>${idoc.direction}</td>
+                    <td><span class="badge badge-${idoc.status === 'Success' ? 'success' : idoc.status === 'Processing' ? 'warning' : 'danger'}">${idoc.status}</span></td>
+                    <td>${idoc.timestamp}</td>
+                    <td>${idoc.reference}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // ===== CHANNEL MANAGER =====
+        function loadOTAList() {
+            const tbody = document.getElementById('otaList');
+            tbody.innerHTML = '';
+            
+            const otas = [
+                { channel: 'Booking.com', availability: 42, ratePlan: 'Best Flexible', lastUpdated: '14:30', status: 'Synced' },
+                { channel: 'Agoda', availability: 38, ratePlan: 'Smart Deal', lastUpdated: '14:25', status: 'Synced' },
+                { channel: 'Expedia', availability: 45, ratePlan: 'Member Rate', lastUpdated: '14:20', status: 'Syncing' },
+                { channel: 'Direct', availability: 48, ratePlan: 'Hotel Direct', lastUpdated: '14:35', status: 'Synced' },
+                { channel: 'Airbnb', availability: 22, ratePlan: 'Weekly Discount', lastUpdated: '14:15', status: 'Error' }
+            ];
+            
+            otas.forEach(ota => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${ota.channel}</strong></td>
+                    <td>${ota.availability} rooms</td>
+                    <td>${ota.ratePlan}</td>
+                    <td>${ota.lastUpdated}</td>
+                    <td><span class="badge badge-${ota.status === 'Synced' ? 'success' : ota.status === 'Syncing' ? 'warning' : 'danger'}">${ota.status}</span></td>
+                    <td class="actions">
+                        <button class="btn btn-sm btn-outline"><i class="fas fa-sync"></i></button>
+                        <button class="btn btn-sm btn-outline"><i class="fas fa-cog"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // ===== STAFF MANAGEMENT =====
+        function loadStaffList() {
+            const tbody = document.getElementById('staffList');
+            tbody.innerHTML = '';
+            
+            const staff = [
+                { id: 'EMP001', name: 'John Smith', position: 'Front Desk Agent', department: 'Front Office', shift: 'Morning', status: 'Active' },
+                { id: 'EMP002', name: 'Maria Garcia', position: 'Housekeeping Supervisor', department: 'Housekeeping', shift: 'Morning', status: 'Active' },
+                { id: 'EMP003', name: 'David Chen', position: 'Maintenance Technician', department: 'Maintenance', shift: 'Day', status: 'Active' },
+                { id: 'EMP004', name: 'Sarah Johnson', position: 'Restaurant Manager', department: 'F&B', shift: 'Evening', status: 'Active' },
+                { id: 'EMP005', name: 'Robert Brown', position: 'Night Auditor', department: 'Finance', shift: 'Night', status: 'On Leave' }
+            ];
+            
+            staff.forEach(employee => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${employee.id}</td>
+                    <td>${employee.name}</td>
+                    <td>${employee.position}</td>
+                    <td>${employee.department}</td>
+                    <td>${employee.shift}</td>
+                    <td><span class="badge badge-${employee.status === 'Active' ? 'success' : 'warning'}">${employee.status}</span></td>
+                    <td class="actions">
+                        <button class="btn btn-sm btn-outline"><i class="fas fa-edit"></i></button>
+                        <button class="btn btn-sm btn-outline"><i class="fas fa-eye"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // ===== REPORTS & ANALYTICS =====
+        function loadRecentReports() {
+            const tbody = document.getElementById('recentReports');
+            tbody.innerHTML = '';
+            
+            const reports = [
+                { id: 'REP001', type: 'Occupancy Report', dateRange: 'This Week', generatedBy: 'John Smith', generatedOn: '2023-10-26 09:00' },
+                { id: 'REP002', type: 'Financial Report', dateRange: 'Yesterday', generatedBy: 'Sarah Johnson', generatedOn: '2023-10-26 08:30' },
+                { id: 'REP003', type: 'Housekeeping Report', dateRange: 'Last Week', generatedBy: 'Maria Garcia', generatedOn: '2023-10-25 10:15' },
+                { id: 'REP004', type: 'Guest Statistics', dateRange: 'This Month', generatedBy: 'John Smith', generatedOn: '2023-10-24 14:20' },
+                { id: 'REP005', type: 'SAP Integration Report', dateRange: 'Last Month', generatedBy: 'Robert Brown', generatedOn: '2023-10-23 23:45' }
+            ];
+            
+            reports.forEach(report => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${report.id}</td>
+                    <td>${report.type}</td>
+                    <td>${report.dateRange}</td>
+                    <td>${report.generatedBy}</td>
+                    <td>${report.generatedOn}</td>
+                    <td class="actions">
+                        <button class="btn btn-sm btn-outline"><i class="fas fa-download"></i></button>
+                        <button class="btn btn-sm btn-outline"><i class="fas fa-eye"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // ===== SECURITY MONITORING =====
+        function loadCameraGrid() {
+            const cameraGrid = document.getElementById('cameraGrid');
+            cameraGrid.innerHTML = '';
+            
+            const cameras = [
+                { id: 'CAM01', label: 'Lobby Main', status: 'online' },
+                { id: 'CAM02', label: 'Front Entrance', status: 'online' },
+                { id: 'CAM03', label: 'Parking Lot East', status: 'online' },
+                { id: 'CAM04', label: 'Pool Area', status: 'offline' },
+                { id: 'CAM05', label: 'Restaurant', status: 'online' },
+                { id: 'CAM06', label: 'Kitchen', status: 'online' },
+                { id: 'CAM07', label: 'Hallway 3rd Floor', status: 'online' },
+                { id: 'CAM08', label: 'Back Entrance', status: 'online' },
+                { id: 'CAM09', label: 'Parking Lot West', status: 'online' }
+            ];
+            
+            cameras.forEach(camera => {
+                const cameraFeed = document.createElement('div');
+                cameraFeed.className = `camera-feed ${camera.status}`;
+                cameraFeed.innerHTML = `
+                    <div class="camera-label">${camera.label}</div>
+                    <div class="camera-status ${camera.status}"></div>
+                    <div class="ptz-controls">
+                        <button class="ptz-btn"><i class="fas fa-arrow-up"></i></button>
+                        <button class="ptz-btn"><i class="fas fa-arrow-down"></i></button>
+                        <button class="ptz-btn"><i class="fas fa-expand"></i></button>
+                    </div>
+                `;
+                cameraGrid.appendChild(cameraFeed);
+            });
+        }
+        
+        function loadIncidents() {
+            const detectionTbody = document.getElementById('incidentDetection');
+            const logTbody = document.getElementById('incidentLog');
+            
+            detectionTbody.innerHTML = '';
+            logTbody.innerHTML = '';
+            
+            const incidents = [
+                { id: 'INC001', time: '14:32:45', type: 'Motion Detection', camera: 'CAM08', risk: 'High', location: 'Back Entrance', status: 'Active' },
+                { id: 'INC002', time: '13:15:20', type: 'Loitering', camera: 'CAM01', risk: 'Medium', location: 'Lobby', status: 'Resolved' },
+                { id: 'INC003', time: '11:45:10', type: 'Object Left Behind', camera: 'CAM03', risk: 'Low', location: 'Parking Lot', status: 'Resolved' },
+                { id: 'INC004', time: '10:20:35', type: 'Restricted Area', camera: 'CAM06', risk: 'High', location: 'Kitchen', status: 'Active' },
+                { id: 'INC005', time: '09:05:15', type: 'Intrusion Alert', camera: 'CAM02', risk: 'High', location: 'Front Entrance', status: 'Resolved' }
+            ];
+            
+            incidents.forEach(incident => {
+                // Incident Detection (Active only)
+                if (incident.status === 'Active') {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${incident.time}</td>
+                        <td>${incident.type}</td>
+                        <td>${incident.camera}</td>
+                        <td><span class="badge badge-${incident.risk === 'High' ? 'danger' : incident.risk === 'Medium' ? 'warning' : 'info'}">${incident.risk}</span></td>
+                        <td class="actions">
+                            <button class="btn btn-sm btn-outline"><i class="fas fa-eye"></i></button>
+                            <button class="btn btn-sm btn-outline"><i class="fas fa-check"></i></button>
+                        </td>
+                    `;
+                    detectionTbody.appendChild(row);
+                }
+                
+                // Incident Log (All)
+                const logRow = document.createElement('tr');
+                logRow.innerHTML = `
+                    <td>${incident.id}</td>
+                    <td>${incident.time}</td>
+                    <td>${incident.type}</td>
+                    <td>${incident.location}</td>
+                    <td><span class="badge badge-${incident.risk === 'High' ? 'danger' : incident.risk === 'Medium' ? 'warning' : 'info'}">${incident.risk}</span></td>
+                    <td><span class="badge badge-${incident.status === 'Active' ? 'danger' : 'success'}">${incident.status}</span></td>
+                `;
+                logTbody.appendChild(logRow);
+            });
+        }
+        
+        function simulateSecurityAlert() {
+            // Show initial alert
+            setTimeout(() => {
+                showAlertToast('Motion detected in restricted area (Kitchen)', '14:32:45');
+            }, 3000);
+            
+            // Show random alerts periodically
+            setInterval(() => {
+                if (Math.random() > 0.7) {
+                    const alerts = [
+                        'Unusual activity detected in parking lot',
+                        'Person loitering at main entrance',
+                        'Object left behind in lobby area',
+                        'Restricted area access attempt'
+                    ];
+                    const alert = alerts[Math.floor(Math.random() * alerts.length)];
+                    const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+                    
+                    showAlertToast(alert, time);
+                    
+                    // Add to incident log
+                    const newId = 'INC' + (mockData.securityAlerts.length + 1).toString().padStart(3, '0');
+                    mockData.securityAlerts.unshift({
+                        type: alert.split(' detected')[0],
+                        location: alert.match(/in (.+?) area|at (.+?)$/)?.[1] || 'Unknown',
+                        time: time,
+                        risk: ['Low', 'Medium', 'High'][Math.floor(Math.random() * 3)]
+                    });
+                    
+                    // Update dashboard if active
+                    if (document.getElementById('dashboard').classList.contains('active')) {
+                        loadDashboardData();
+                    }
+                }
+            }, 30000);
+        }
+        
+        function showAlertToast(message, time) {
+            const toast = document.getElementById('alertToast');
+            document.getElementById('alertMessage').textContent = message;
+            document.getElementById('alertTime').textContent = time;
+            
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 5000);
+        }
+
+        // ===== CHARTS =====
+        function setupCharts() {
+            // Revenue Trend Chart
+            const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+            new Chart(revenueCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Revenue ($)',
+                        data: [18500, 20500, 19500, 24850, 26500, 31200, 28500],
+                        borderColor: '#1a73e8',
+                        backgroundColor: 'rgba(26, 115, 232, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Room Status Chart
+            const roomStatusCtx = document.getElementById('roomStatusChart').getContext('2d');
+            new Chart(roomStatusCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Vacant', 'Occupied', 'Dirty', 'Maintenance'],
+                    datasets: [{
+                        data: [24, 68, 12, 4],
+                        backgroundColor: [
+                            '#34a853',
+                            '#1a73e8',
+                            '#fbbc05',
+                            '#ea4335'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+            
+            // Guest Demographics Chart
+            const guestDemographicsCtx = document.getElementById('guestDemographicsChart').getContext('2d');
+            new Chart(guestDemographicsCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['USA', 'UK', 'Germany', 'France', 'Japan', 'Australia', 'Canada'],
+                    datasets: [{
+                        label: 'Number of Guests',
+                        data: [42, 28, 19, 15, 12, 8, 22],
+                        backgroundColor: '#1a73e8',
+                        borderColor: '#0d47a1',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 5
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Housekeeping Performance Chart
+            const hkPerformanceCtx = document.getElementById('hkPerformanceChart').getContext('2d');
+            new Chart(hkPerformanceCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Ana S.', 'Miguel R.', 'Chen L.', 'Sarah K.', 'James P.'],
+                    datasets: [{
+                        label: 'Rooms Cleaned',
+                        data: [18, 22, 15, 20, 17],
+                        backgroundColor: '#34a853'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 5
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Maintenance Stats Chart
+            const maintenanceStatsCtx = document.getElementById('maintenanceStatsChart').getContext('2d');
+            new Chart(maintenanceStatsCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'],
+                    datasets: [{
+                        label: 'Tickets',
+                        data: [12, 15, 8, 14, 18, 16, 22, 19, 15, 10],
+                        borderColor: '#ea4335',
+                        backgroundColor: 'rgba(234, 67, 53, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 5
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Channel Performance Chart
+            const channelPerformanceCtx = document.getElementById('channelPerformanceChart').getContext('2d');
+            new Chart(channelPerformanceCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Booking.com', 'Agoda', 'Expedia', 'Direct', 'Airbnb'],
+                    datasets: [{
+                        label: 'Bookings',
+                        data: [42, 18, 24, 48, 12],
+                        backgroundColor: [
+                            '#003580',
+                            '#ff5a5f',
+                            '#00a8e0',
+                            '#1a73e8',
+                            '#ff5a5f'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 10
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Staff Performance Chart
+            const staffPerformanceCtx = document.getElementById('staffPerformanceChart').getContext('2d');
+            new Chart(staffPerformanceCtx, {
+                type: 'radar',
+                data: {
+                    labels: ['Efficiency', 'Quality', 'Punctuality', 'Teamwork', 'Guest Satisfaction'],
+                    datasets: [{
+                        label: 'John Smith',
+                        data: [85, 90, 88, 82, 95],
+                        borderColor: '#1a73e8',
+                        backgroundColor: 'rgba(26, 115, 232, 0.2)'
+                    }, {
+                        label: 'Maria Garcia',
+                        data: [92, 88, 85, 90, 93],
+                        borderColor: '#34a853',
+                        backgroundColor: 'rgba(52, 168, 83, 0.2)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        r: {
+                            angleLines: {
+                                display: true
+                            },
+                            suggestedMin: 50,
+                            suggestedMax: 100
+                        }
+                    }
+                }
+            });
+        }
+
+        // ===== RESPONSIVE HANDLING =====
+        function handleResponsive() {
+            const sidebar = document.getElementById('sidebar');
+            if (window.innerWidth <= 992) {
+                sidebar.classList.remove('collapsed');
+            }
+        }
+
+        window.addEventListener('resize', handleResponsive);
+        handleResponsive(); // Initial call
+
+    // Send data to unified system
+    function sendToUnifiedSystem(data) {
+        if (window.parent !== window) {
+            window.parent.postMessage({
+                type: 'MODULE_EVENT',  // Your event type
+                data: data,
+                module: 'hotel'        // or 'event' or 'security'
+            }, '*');
+        }
+    }
+
+    // Receive data from unified system
+    window.addEventListener('message', (event) => {
+        const message = event.data;
+        // Handle messages from other modules
+    });
+    </script>
 </body>
 </html>
